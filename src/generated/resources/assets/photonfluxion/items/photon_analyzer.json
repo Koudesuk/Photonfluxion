@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "photonfluxion:block/photon_analyzer_idle"
+  }
+}

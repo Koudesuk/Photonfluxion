@@ -1,0 +1,42 @@
+name: Release
+
+# Pushing a version tag (v26.1.2-1.0.0 or 26.1.2-1.0.0) checks that the mod builds,
+# then creates the GitHub Release of that tag. No files are attached to the release.
+on:
+  push:
+    tags:
+      - 'v*'
+      - '[0-9]*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # gradlew is committed without the executable bit
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      # the release is only created when this passes
+      - name: Build with Gradle
+        run: ./gradlew build
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag

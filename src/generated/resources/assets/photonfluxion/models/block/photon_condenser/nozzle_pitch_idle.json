@@ -1,0 +1,6 @@
+{
+  "parent": "photonfluxion:block/photon_condenser/nozzle_pitch",
+  "textures": {
+    "1": "photonfluxion:block/photon_condenser/photon_condenser_operation_idle"
+  }
+}

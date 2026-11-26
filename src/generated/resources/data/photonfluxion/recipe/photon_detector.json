@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "A": "#c:gems/amethyst",
+    "S": "minecraft:spyglass",
+    "X": "photonfluxion:inactive_photonium_ingot"
+  },
+  "pattern": [
+    "A",
+    "S",
+    "X"
+  ],
+  "result": {
+    "id": "photonfluxion:photon_detector"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "parent": "photonfluxion:main/catch_em_all",
+  "criteria": {
+    "under_pressure": {
+      "conditions": {
+        "location": [
+          {
+            "block": "photonfluxion:photon_condenser",
+            "condition": "minecraft:block_state_property"
+          }
+        ]
+      },
+      "trigger": "minecraft:placed_block"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.photonfluxion.under_pressure.description"
+    },
+    "icon": {
+      "id": "photonfluxion:photon_condenser"
+    },
+    "title": {
+      "translate": "advancements.photonfluxion.under_pressure.title"
+    }
+  },
+  "requirements": [
+    [
+      "under_pressure"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

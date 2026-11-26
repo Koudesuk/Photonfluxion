@@ -1,0 +1,38 @@
+{
+  "parent": "photonfluxion:main/under_pressure",
+  "criteria": {
+    "remaining_eye": {
+      "conditions": {
+        "damage": {
+          "type": {
+            "tags": [
+              {
+                "expected": true,
+                "id": "photonfluxion:photon_beam"
+              }
+            ]
+          }
+        }
+      },
+      "trigger": "minecraft:entity_hurt_player"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.photonfluxion.remaining_eye.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "minecraft:ender_eye"
+    },
+    "title": {
+      "translate": "advancements.photonfluxion.remaining_eye.title"
+    }
+  },
+  "requirements": [
+    [
+      "remaining_eye"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

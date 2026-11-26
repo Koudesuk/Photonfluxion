@@ -1,0 +1,6 @@
+{
+  "parent": "photonfluxion:block/photon_analyzer",
+  "textures": {
+    "1": "photonfluxion:block/photon_analyzer/photon_analyzer_operation_idle"
+  }
+}

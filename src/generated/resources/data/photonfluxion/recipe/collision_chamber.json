@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": "#c:storage_blocks/photonium",
+    "C": "photonfluxion:photon_condenser",
+    "D": "#c:gems/diamond",
+    "E": "#c:ender_pearls",
+    "G": "#c:glass_blocks",
+    "R": "#c:storage_blocks/redstone"
+  },
+  "pattern": [
+    "GEG",
+    "DCD",
+    "BRB"
+  ],
+  "result": {
+    "id": "photonfluxion:collision_chamber"
+  }
+}

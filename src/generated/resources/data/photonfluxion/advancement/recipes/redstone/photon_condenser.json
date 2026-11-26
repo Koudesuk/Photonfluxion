@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_photon_collector": {
+      "conditions": {
+        "items": [
+          {
+            "items": "photonfluxion:photon_collector"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "photonfluxion:photon_condenser"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_photon_collector"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "photonfluxion:photon_condenser"
+    ]
+  }
+}

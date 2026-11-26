@@ -1,0 +1,20 @@
+{
+  "block.photon_activator.done": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "block.amethyst_block.chime"
+      }
+    ],
+    "subtitle": "subtitles.photonfluxion.block.photon_activator.done"
+  },
+  "block.photon_activator.working": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "block.beacon.ambient"
+      }
+    ],
+    "subtitle": "subtitles.photonfluxion.block.photon_activator.working"
+  }
+}

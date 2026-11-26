@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "F": "minecraft:blast_furnace",
+    "G": "#c:glass_blocks",
+    "L": "minecraft:redstone_lamp",
+    "P": "#c:ingots/photonium",
+    "R": "#c:storage_blocks/redstone"
+  },
+  "pattern": [
+    "PLP",
+    "GFG",
+    "PRP"
+  ],
+  "result": {
+    "id": "photonfluxion:photon_activator"
+  }
+}

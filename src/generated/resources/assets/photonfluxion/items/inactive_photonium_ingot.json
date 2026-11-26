@@ -1,0 +1,124 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "entries": [
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "photonfluxion:item/photonium_activation/stage_01"
+        },
+        "threshold": 0.0625
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "photonfluxion:item/photonium_activation/stage_02"
+        },
+        "threshold": 0.125
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "photonfluxion:item/photonium_activation/stage_03"
+        },
+        "threshold": 0.1875
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "photonfluxion:item/photonium_activation/stage_04"
+        },
+        "threshold": 0.25
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "photonfluxion:item/photonium_activation/stage_05"
+        },
+        "threshold": 0.3125
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "photonfluxion:item/photonium_activation/stage_06"
+        },
+        "threshold": 0.375
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "photonfluxion:item/photonium_activation/stage_07"
+        },
+        "threshold": 0.4375
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "photonfluxion:item/photonium_activation/stage_08"
+        },
+        "threshold": 0.5
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "photonfluxion:item/photonium_activation/stage_09"
+        },
+        "threshold": 0.5625
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "photonfluxion:item/photonium_activation/stage_10"
+        },
+        "threshold": 0.625
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "photonfluxion:item/photonium_activation/stage_11"
+        },
+        "threshold": 0.6875
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "photonfluxion:item/photonium_activation/stage_12"
+        },
+        "threshold": 0.75
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "photonfluxion:item/photonium_activation/stage_13"
+        },
+        "threshold": 0.8125
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "photonfluxion:item/photonium_activation/stage_14"
+        },
+        "threshold": 0.875
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "photonfluxion:item/photonium_activation/stage_15"
+        },
+        "threshold": 0.9375
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "photonfluxion:item/photonium_ingot"
+        },
+        "threshold": 1.0
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "photonfluxion:item/inactive_photonium_ingot"
+    },
+    "property": "minecraft:custom_model_data"
+  }
+}

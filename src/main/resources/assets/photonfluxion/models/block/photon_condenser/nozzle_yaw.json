@@ -1,0 +1,199 @@
+{
+	"credit": "Made with Blockbench",
+	"parent": "minecraft:block/block",
+	"textures": {
+		"particle": "photonfluxion:block/photon_condenser/photon_condenser",
+		"0": "photonfluxion:block/photon_condenser/photon_condenser"
+	},
+	"elements": [
+		{
+			"name": "yaw_bridge",
+			"from": [
+				5,
+				4,
+				3
+			],
+			"to": [
+				11,
+				5,
+				6
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						4.5,
+						9.5,
+						7.5,
+						10
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						6.5,
+						9.5,
+						5,
+						10
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						4.5,
+						9.5,
+						7.5,
+						10
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						5,
+						9.5,
+						6.5,
+						10
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						0.5,
+						9,
+						3.5,
+						10.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						4.5,
+						9,
+						7.5,
+						10.5
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "yaw_fork_west",
+			"from": [
+				5,
+				5,
+				4
+			],
+			"to": [
+				6,
+				10,
+				5
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						1.5,
+						8.5,
+						2,
+						11
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						1.5,
+						8.5,
+						2,
+						11
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						1.5,
+						8.5,
+						2,
+						11
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						1.5,
+						8.5,
+						2,
+						11
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						1.5,
+						9.5,
+						2,
+						10
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "yaw_fork_east",
+			"from": [
+				10,
+				5,
+				4
+			],
+			"to": [
+				11,
+				10,
+				5
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						1.5,
+						8.5,
+						2,
+						11
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						1.5,
+						8.5,
+						2,
+						11
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						1.5,
+						8.5,
+						2,
+						11
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						1.5,
+						8.5,
+						2,
+						11
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						1.5,
+						9.5,
+						2,
+						10
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

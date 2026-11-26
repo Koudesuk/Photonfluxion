@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#c:ingots/iron",
+    "#c:gems/amethyst"
+  ],
+  "result": {
+    "id": "photonfluxion:inactive_photonium_ingot"
+  }
+}

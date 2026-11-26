@@ -1,0 +1,30 @@
+{
+  "parent": "photonfluxion:main/photon_collider",
+  "criteria": {
+    "its_alive": {
+      "conditions": {
+        "fe_per_tick": {
+          "min": 1
+        }
+      },
+      "trigger": "photonfluxion:chamber_generation"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.photonfluxion.its_alive.description"
+    },
+    "icon": {
+      "id": "minecraft:lightning_rod"
+    },
+    "title": {
+      "translate": "advancements.photonfluxion.its_alive.title"
+    }
+  },
+  "requirements": [
+    [
+      "its_alive"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

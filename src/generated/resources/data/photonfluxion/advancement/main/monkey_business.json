@@ -1,0 +1,32 @@
+{
+  "parent": "photonfluxion:main/root",
+  "criteria": {
+    "monkey_business": {
+      "conditions": {
+        "items": [
+          {
+            "items": "photonfluxion:wrench"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.photonfluxion.monkey_business.description"
+    },
+    "icon": {
+      "id": "photonfluxion:wrench"
+    },
+    "title": {
+      "translate": "advancements.photonfluxion.monkey_business.title"
+    }
+  },
+  "requirements": [
+    [
+      "monkey_business"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

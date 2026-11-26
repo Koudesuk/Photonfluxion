@@ -1,0 +1,34 @@
+{
+  "parent": "photonfluxion:main/under_pressure",
+  "criteria": {
+    "photon_collider": {
+      "conditions": {
+        "location": [
+          {
+            "block": "photonfluxion:collision_chamber",
+            "condition": "minecraft:block_state_property"
+          }
+        ]
+      },
+      "trigger": "minecraft:placed_block"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.photonfluxion.photon_collider.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "photonfluxion:collision_chamber"
+    },
+    "title": {
+      "translate": "advancements.photonfluxion.photon_collider.title"
+    }
+  },
+  "requirements": [
+    [
+      "photon_collider"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

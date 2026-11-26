@@ -1,0 +1,32 @@
+{
+  "parent": "photonfluxion:main/glow_up",
+  "criteria": {
+    "light_reading": {
+      "conditions": {
+        "items": [
+          {
+            "items": "photonfluxion:guide_book"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.photonfluxion.light_reading.description"
+    },
+    "icon": {
+      "id": "photonfluxion:guide_book"
+    },
+    "title": {
+      "translate": "advancements.photonfluxion.light_reading.title"
+    }
+  },
+  "requirements": [
+    [
+      "light_reading"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

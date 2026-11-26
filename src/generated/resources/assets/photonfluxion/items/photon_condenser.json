@@ -1,0 +1,19 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "photonfluxion:block/photon_condenser/body_idle"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "photonfluxion:block/photon_condenser/nozzle_yaw"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "photonfluxion:block/photon_condenser/nozzle_pitch_idle"
+      }
+    ]
+  }
+}

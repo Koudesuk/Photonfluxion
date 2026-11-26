@@ -1,0 +1,30 @@
+{
+  "parent": "photonfluxion:main/under_pressure",
+  "criteria": {
+    "gotta_go_fast": {
+      "trigger": "photonfluxion:activator_full_speed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.photonfluxion.gotta_go_fast.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "photonfluxion:photon_activator"
+    },
+    "title": {
+      "translate": "advancements.photonfluxion.gotta_go_fast.title"
+    }
+  },
+  "requirements": [
+    [
+      "gotta_go_fast"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  },
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": "#c:ingots/copper",
+    "D": "minecraft:daylight_detector",
+    "G": "#c:glass_panes",
+    "P": "#c:ingots/photonium",
+    "Q": "#c:gems/quartz",
+    "R": "#c:dusts/redstone"
+  },
+  "pattern": [
+    "GDG",
+    "QRQ",
+    "PCP"
+  ],
+  "result": {
+    "id": "photonfluxion:photon_collector"
+  }
+}

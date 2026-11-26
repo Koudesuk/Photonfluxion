@@ -1,0 +1,32 @@
+{
+  "parent": "photonfluxion:main/root",
+  "criteria": {
+    "glow_up": {
+      "conditions": {
+        "items": [
+          {
+            "items": "photonfluxion:photonium_ingot"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.photonfluxion.glow_up.description"
+    },
+    "icon": {
+      "id": "photonfluxion:photonium_ingot"
+    },
+    "title": {
+      "translate": "advancements.photonfluxion.glow_up.title"
+    }
+  },
+  "requirements": [
+    [
+      "glow_up"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

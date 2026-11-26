@@ -1,0 +1,34 @@
+{
+  "parent": "photonfluxion:main/over_9000",
+  "criteria": {
+    "unlimited_power": {
+      "conditions": {
+        "fe_per_tick": {
+          "min": 1000000
+        }
+      },
+      "trigger": "photonfluxion:chamber_generation"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.photonfluxion.unlimited_power.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "minecraft:end_crystal"
+    },
+    "title": {
+      "translate": "advancements.photonfluxion.unlimited_power.title"
+    }
+  },
+  "requirements": [
+    [
+      "unlimited_power"
+    ]
+  ],
+  "rewards": {
+    "experience": 100
+  },
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,33 @@
+{
+  "parent": "photonfluxion:main/catch_em_all",
+  "criteria": {
+    "mirror_mirror": {
+      "conditions": {
+        "location": [
+          {
+            "block": "photonfluxion:mirror",
+            "condition": "minecraft:block_state_property"
+          }
+        ]
+      },
+      "trigger": "minecraft:placed_block"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.photonfluxion.mirror_mirror.description"
+    },
+    "icon": {
+      "id": "photonfluxion:mirror"
+    },
+    "title": {
+      "translate": "advancements.photonfluxion.mirror_mirror.title"
+    }
+  },
+  "requirements": [
+    [
+      "mirror_mirror"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

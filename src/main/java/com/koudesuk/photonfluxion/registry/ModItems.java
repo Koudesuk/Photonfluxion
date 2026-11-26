@@ -1,0 +1,37 @@
+package com.koudesuk.photonfluxion.registry;
+
+import com.koudesuk.photonfluxion.Photonfluxion;
+import com.koudesuk.photonfluxion.item.CollisionChamberItem;
+import com.koudesuk.photonfluxion.item.GuideBookItem;
+import com.koudesuk.photonfluxion.item.InactivePhotoniumIngotItem;
+import com.koudesuk.photonfluxion.item.PhotonAnalyzerItem;
+import com.koudesuk.photonfluxion.item.PhotonDetectorItem;
+import com.koudesuk.photonfluxion.item.WrenchItem;
+
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModItems {
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Photonfluxion.MODID);
+
+    public static final DeferredItem<BlockItem> PHOTON_COLLECTOR = ITEMS.registerSimpleBlockItem(ModBlocks.PHOTON_COLLECTOR);
+    public static final DeferredItem<BlockItem> PHOTON_CONDENSER = ITEMS.registerSimpleBlockItem(ModBlocks.PHOTON_CONDENSER);
+    public static final DeferredItem<BlockItem> MIRROR = ITEMS.registerSimpleBlockItem(ModBlocks.MIRROR);
+    public static final DeferredItem<CollisionChamberItem> COLLISION_CHAMBER = ITEMS.registerItem("collision_chamber",
+            p -> new CollisionChamberItem(ModBlocks.COLLISION_CHAMBER.get(), p), p -> p.useBlockDescriptionPrefix());
+    public static final DeferredItem<BlockItem> PHOTON_ACTIVATOR = ITEMS.registerSimpleBlockItem(ModBlocks.PHOTON_ACTIVATOR);
+    public static final DeferredItem<PhotonAnalyzerItem> PHOTON_ANALYZER = ITEMS.registerItem("photon_analyzer",
+            p -> new PhotonAnalyzerItem(ModBlocks.PHOTON_ANALYZER.get(), p), p -> p.useBlockDescriptionPrefix());
+    public static final DeferredItem<PhotonDetectorItem> PHOTON_DETECTOR = ITEMS.registerItem("photon_detector",
+            PhotonDetectorItem::new, p -> p.stacksTo(1));
+    public static final DeferredItem<WrenchItem> WRENCH = ITEMS.registerItem("wrench", WrenchItem::new, p -> p.stacksTo(1));
+    public static final DeferredItem<InactivePhotoniumIngotItem> INACTIVE_PHOTONIUM_INGOT =
+            ITEMS.registerItem("inactive_photonium_ingot", InactivePhotoniumIngotItem::new);
+    public static final DeferredItem<Item> PHOTONIUM_INGOT = ITEMS.registerSimpleItem("photonium_ingot");
+    public static final DeferredItem<BlockItem> PHOTONIUM_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.PHOTONIUM_BLOCK);
+    public static final DeferredItem<GuideBookItem> GUIDE_BOOK = ITEMS.registerItem("guide_book", GuideBookItem::new, p -> p.stacksTo(1));
+
+    private ModItems() {}
+}

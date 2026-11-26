@@ -1,0 +1,6 @@
+{
+  "parent": "photonfluxion:block/collision_chamber",
+  "textures": {
+    "1": "photonfluxion:block/collision_chamber/collision_chamber_operation_idle"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "parent": "photonfluxion:main/glow_up",
+  "criteria": {
+    "catch_em_all": {
+      "conditions": {
+        "location": [
+          {
+            "block": "photonfluxion:photon_collector",
+            "condition": "minecraft:block_state_property"
+          }
+        ]
+      },
+      "trigger": "minecraft:placed_block"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.photonfluxion.catch_em_all.description"
+    },
+    "icon": {
+      "id": "photonfluxion:photon_collector"
+    },
+    "title": {
+      "translate": "advancements.photonfluxion.catch_em_all.title"
+    }
+  },
+  "requirements": [
+    [
+      "catch_em_all"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

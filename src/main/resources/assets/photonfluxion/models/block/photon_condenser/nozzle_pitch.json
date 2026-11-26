@@ -1,0 +1,371 @@
+{
+	"credit": "Made with Blockbench",
+	"parent": "minecraft:block/block",
+	"textures": {
+		"particle": "photonfluxion:block/photon_condenser/photon_condenser",
+		"0": "photonfluxion:block/photon_condenser/photon_condenser",
+		"1": "photonfluxion:block/photon_condenser/photon_condenser_operation"
+	},
+	"elements": [
+		{
+			"name": "swivel_axle",
+			"from": [
+				7,
+				7,
+				5
+			],
+			"to": [
+				9,
+				9,
+				6
+			],
+			"faces": {
+				"east": {
+					"uv": [
+						5.5,
+						9.5,
+						6,
+						10.5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						5.5,
+						9.5,
+						6.5,
+						10.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						5.5,
+						9.5,
+						6,
+						10.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						5.5,
+						9.5,
+						6.5,
+						10
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						5.5,
+						9.5,
+						6.5,
+						10
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "output_throat",
+			"from": [
+				7,
+				7,
+				3
+			],
+			"to": [
+				9,
+				9,
+				5
+			],
+			"faces": {
+				"east": {
+					"uv": [
+						1.5,
+						9.5,
+						2.5,
+						10.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						1.5,
+						9.5,
+						2.5,
+						10.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						1.5,
+						9.5,
+						2.5,
+						10.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						1.5,
+						9.5,
+						2.5,
+						10.5
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "nozzle_housing",
+			"from": [
+				6,
+				7,
+				2
+			],
+			"to": [
+				10,
+				9,
+				3
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						5,
+						13.5,
+						7,
+						14.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						5.5,
+						9.5,
+						6,
+						10.5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						5,
+						9.5,
+						7,
+						10.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						5.5,
+						9.5,
+						6,
+						10.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						5,
+						9.5,
+						7,
+						10
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						5,
+						9.5,
+						7,
+						10
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "nozzle_cap_top",
+			"from": [
+				7,
+				9,
+				2
+			],
+			"to": [
+				9,
+				10,
+				3
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						1.5,
+						9.5,
+						2.5,
+						10
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						1.5,
+						9.5,
+						2,
+						10
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						1.5,
+						9.5,
+						2.5,
+						10
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						1.5,
+						9.5,
+						2,
+						10
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						1.5,
+						9.5,
+						2.5,
+						10
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "nozzle_cap_bottom",
+			"from": [
+				7,
+				6,
+				2
+			],
+			"to": [
+				9,
+				7,
+				3
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						1.5,
+						9.5,
+						2.5,
+						10
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						1.5,
+						9.5,
+						2,
+						10
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						1.5,
+						9.5,
+						2.5,
+						10
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						1.5,
+						9.5,
+						2,
+						10
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						1.5,
+						9.5,
+						2.5,
+						10
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "nozzle_lens",
+			"from": [
+				7,
+				7,
+				1
+			],
+			"to": [
+				9,
+				9,
+				2
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						12,
+						0,
+						16,
+						4
+					],
+					"texture": "#1"
+				},
+				"east": {
+					"uv": [
+						5.5,
+						13.5,
+						6,
+						14.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						5.5,
+						13.5,
+						6,
+						14.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						5.5,
+						13.5,
+						6.5,
+						14
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						5.5,
+						13.5,
+						6.5,
+						14
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

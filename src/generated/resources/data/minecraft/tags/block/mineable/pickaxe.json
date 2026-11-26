@@ -1,0 +1,12 @@
+{
+  "values": [
+    "photonfluxion:photon_collector",
+    "photonfluxion:photon_condenser",
+    "photonfluxion:mirror",
+    "photonfluxion:collision_chamber",
+    "photonfluxion:collision_chamber_part",
+    "photonfluxion:photon_activator",
+    "photonfluxion:photon_analyzer",
+    "photonfluxion:photonium_block"
+  ]
+}

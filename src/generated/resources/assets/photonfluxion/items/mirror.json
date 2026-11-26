@@ -1,0 +1,19 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "photonfluxion:block/mirror/base"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "photonfluxion:block/mirror/yaw"
+      },
+      {
+        "type": "minecraft:model",
+        "model": "photonfluxion:block/mirror/pitch"
+      }
+    ]
+  }
+}

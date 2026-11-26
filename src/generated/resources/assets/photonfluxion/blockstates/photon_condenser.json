@@ -1,0 +1,50 @@
+{
+  "variants": {
+    "active=false,facing=down": {
+      "model": "photonfluxion:block/photon_condenser/body_idle",
+      "x": 90
+    },
+    "active=false,facing=east": {
+      "model": "photonfluxion:block/photon_condenser/body_idle",
+      "y": 90
+    },
+    "active=false,facing=north": {
+      "model": "photonfluxion:block/photon_condenser/body_idle"
+    },
+    "active=false,facing=south": {
+      "model": "photonfluxion:block/photon_condenser/body_idle",
+      "y": 180
+    },
+    "active=false,facing=up": {
+      "model": "photonfluxion:block/photon_condenser/body_idle",
+      "x": 270
+    },
+    "active=false,facing=west": {
+      "model": "photonfluxion:block/photon_condenser/body_idle",
+      "y": 270
+    },
+    "active=true,facing=down": {
+      "model": "photonfluxion:block/photon_condenser/body",
+      "x": 90
+    },
+    "active=true,facing=east": {
+      "model": "photonfluxion:block/photon_condenser/body",
+      "y": 90
+    },
+    "active=true,facing=north": {
+      "model": "photonfluxion:block/photon_condenser/body"
+    },
+    "active=true,facing=south": {
+      "model": "photonfluxion:block/photon_condenser/body",
+      "y": 180
+    },
+    "active=true,facing=up": {
+      "model": "photonfluxion:block/photon_condenser/body",
+      "x": 270
+    },
+    "active=true,facing=west": {
+      "model": "photonfluxion:block/photon_condenser/body",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "parent": "photonfluxion:main/root",
+  "criteria": {
+    "see_clearly": {
+      "conditions": {
+        "items": [
+          {
+            "items": "photonfluxion:photon_detector"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.photonfluxion.see_clearly.description"
+    },
+    "icon": {
+      "id": "photonfluxion:photon_detector"
+    },
+    "title": {
+      "translate": "advancements.photonfluxion.see_clearly.title"
+    }
+  },
+  "requirements": [
+    [
+      "see_clearly"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

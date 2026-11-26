@@ -1,0 +1,89 @@
+{
+  "parent": "photonfluxion:block/collision_chamber_idle",
+  "display": {
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        225,
+        0
+      ],
+      "scale": [
+        0.13333334,
+        0.13333334,
+        0.13333334
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "scale": [
+        0.13333334,
+        0.13333334,
+        0.13333334
+      ]
+    },
+    "fixed": {
+      "scale": [
+        0.16666667,
+        0.16666667,
+        0.16666667
+      ]
+    },
+    "ground": {
+      "scale": [
+        0.083333336,
+        0.083333336,
+        0.083333336
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ]
+    },
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "scale": [
+        0.20833334,
+        0.20833334,
+        0.20833334
+      ]
+    },
+    "on_shelf": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        0.33333334,
+        0.33333334,
+        0.33333334
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "scale": [
+        0.125,
+        0.125,
+        0.125
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ]
+    }
+  }
+}

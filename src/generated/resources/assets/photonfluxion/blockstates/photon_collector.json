@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "active=false,facing=east": {
+      "model": "photonfluxion:block/photon_collector_idle",
+      "y": 90
+    },
+    "active=false,facing=north": {
+      "model": "photonfluxion:block/photon_collector_idle"
+    },
+    "active=false,facing=south": {
+      "model": "photonfluxion:block/photon_collector_idle",
+      "y": 180
+    },
+    "active=false,facing=west": {
+      "model": "photonfluxion:block/photon_collector_idle",
+      "y": 270
+    },
+    "active=true,facing=east": {
+      "model": "photonfluxion:block/photon_collector",
+      "y": 90
+    },
+    "active=true,facing=north": {
+      "model": "photonfluxion:block/photon_collector"
+    },
+    "active=true,facing=south": {
+      "model": "photonfluxion:block/photon_collector",
+      "y": 180
+    },
+    "active=true,facing=west": {
+      "model": "photonfluxion:block/photon_collector",
+      "y": 270
+    }
+  }
+}

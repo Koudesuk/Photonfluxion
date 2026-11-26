@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "photonfluxion:block/photonium_block"
+    }
+  }
+}

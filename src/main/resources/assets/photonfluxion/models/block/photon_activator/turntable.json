@@ -1,0 +1,394 @@
+{
+	"credit": "Made with Blockbench",
+	"parent": "minecraft:block/block",
+	"textures": {
+		"particle": "photonfluxion:block/photon_activator/photon_activator",
+		"0": "photonfluxion:block/photon_activator/photon_activator"
+	},
+	"elements": [
+		{
+			"name": "platter_course_1",
+			"from": [
+				6,
+				4,
+				3
+			],
+			"to": [
+				10,
+				5,
+				4
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					8,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						13.75,
+						10.5,
+						14.75,
+						10.75
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						15,
+						4.75,
+						15.25,
+						5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						15,
+						4.75,
+						15.25,
+						5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						0.75,
+						0.25,
+						1.75,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						0.75,
+						3,
+						1.75,
+						3.25
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "platter_course_2",
+			"from": [
+				4,
+				4,
+				4
+			],
+			"to": [
+				12,
+				5,
+				5
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					8,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						5.75,
+						6,
+						7.75,
+						6.25
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						15,
+						4.75,
+						15.25,
+						5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						15,
+						4.75,
+						15.25,
+						5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						13.75,
+						3.25,
+						15.75,
+						3.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						0.75,
+						3,
+						2.75,
+						3.25
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "platter_course_3",
+			"from": [
+				3,
+				4,
+				5
+			],
+			"to": [
+				13,
+				5,
+				11
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					8,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						7.25,
+						14.25,
+						9.75,
+						14.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						6.5,
+						13,
+						8,
+						13.25
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						7.25,
+						14.25,
+						9.75,
+						14.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						6.5,
+						13,
+						8,
+						13.25
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						13,
+						10.25,
+						15.5,
+						11.75
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						12.5,
+						12.25,
+						15,
+						13.75
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "platter_course_4",
+			"from": [
+				4,
+				4,
+				11
+			],
+			"to": [
+				12,
+				5,
+				12
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					8,
+					8
+				]
+			},
+			"faces": {
+				"east": {
+					"uv": [
+						15,
+						4.75,
+						15.25,
+						5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						5.75,
+						6,
+						7.75,
+						6.25
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						15,
+						4.75,
+						15.25,
+						5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						13.75,
+						3.25,
+						15.75,
+						3.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						0.75,
+						3,
+						2.75,
+						3.25
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "platter_course_5",
+			"from": [
+				6,
+				4,
+				12
+			],
+			"to": [
+				10,
+				5,
+				13
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					8,
+					8
+				]
+			},
+			"faces": {
+				"east": {
+					"uv": [
+						15,
+						4.75,
+						15.25,
+						5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						13.75,
+						10.5,
+						14.75,
+						10.75
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						15,
+						4.75,
+						15.25,
+						5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						0.75,
+						0.25,
+						1.75,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						0.75,
+						3,
+						1.75,
+						3.25
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	],
+	"groups": [
+		{
+			"name": "turntable",
+			"origin": [
+				8,
+				4,
+				8
+			],
+			"scope": 0,
+			"color": 0,
+			"children": [
+				{
+					"name": "material_display",
+					"origin": [
+						8,
+						5,
+						8
+					],
+					"scope": 0,
+					"color": 0,
+					"children": []
+				},
+				0,
+				1,
+				2,
+				3,
+				4
+			]
+		}
+	]
+}

@@ -1,0 +1,26 @@
+{
+  "parent": "photonfluxion:main/under_pressure",
+  "criteria": {
+    "dont_cross_the_streams": {
+      "trigger": "photonfluxion:beams_crossed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.photonfluxion.dont_cross_the_streams.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "minecraft:fire_charge"
+    },
+    "title": {
+      "translate": "advancements.photonfluxion.dont_cross_the_streams.title"
+    }
+  },
+  "requirements": [
+    [
+      "dont_cross_the_streams"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

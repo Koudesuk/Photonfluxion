@@ -1,0 +1,6 @@
+{
+  "parent": "photonfluxion:block/photon_collector",
+  "textures": {
+    "1": "photonfluxion:block/photon_collector/photon_collector_operation_idle"
+  }
+}

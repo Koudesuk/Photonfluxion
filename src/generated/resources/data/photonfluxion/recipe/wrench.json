@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "#c:ingots/copper",
+    "X": "photonfluxion:inactive_photonium_ingot"
+  },
+  "pattern": [
+    "X X",
+    " C ",
+    " X "
+  ],
+  "result": {
+    "id": "photonfluxion:wrench"
+  }
+}

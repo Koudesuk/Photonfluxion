@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": "#c:storage_blocks/photonium",
+    "C": "minecraft:comparator",
+    "D": "photonfluxion:photon_detector",
+    "G": "#c:glass_panes",
+    "P": "#c:ingots/photonium",
+    "R": "#c:dusts/redstone"
+  },
+  "pattern": [
+    "PGP",
+    "RDR",
+    "BCB"
+  ],
+  "result": {
+    "id": "photonfluxion:photon_analyzer"
+  }
+}

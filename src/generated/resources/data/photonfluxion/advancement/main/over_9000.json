@@ -1,0 +1,31 @@
+{
+  "parent": "photonfluxion:main/its_alive",
+  "criteria": {
+    "over_9000": {
+      "conditions": {
+        "fe_per_tick": {
+          "min": 9001
+        }
+      },
+      "trigger": "photonfluxion:chamber_generation"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.photonfluxion.over_9000.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "minecraft:redstone_block"
+    },
+    "title": {
+      "translate": "advancements.photonfluxion.over_9000.title"
+    }
+  },
+  "requirements": [
+    [
+      "over_9000"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

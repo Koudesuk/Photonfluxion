@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "A": "#c:gems/amethyst",
+    "D": "#c:gems/diamond",
+    "G": "#c:glass_blocks",
+    "P": "#c:ingots/photonium",
+    "R": "#c:storage_blocks/redstone"
+  },
+  "pattern": [
+    "PGP",
+    "ADA",
+    "PRP"
+  ],
+  "result": {
+    "id": "photonfluxion:photon_condenser"
+  }
+}
