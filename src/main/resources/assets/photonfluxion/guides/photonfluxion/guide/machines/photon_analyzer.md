@@ -33,8 +33,9 @@ its screen animates while the chamber it is linked to is there.
 Use the analyzer to open its full-screen view: the system on the left, the numbers on the right.
 
 * **Left-drag** turns the view, **right-drag** moves it, the **wheel** zooms. **Reset view** fits everything in again.
-* Beams glow in their colors: condensed cyan, weak pale. A dim beam carries nothing right now; a red part is the
-  path a beam would have taken if a crossing beam had not annihilated it.
+* Beams glow in the [Photon Detector](../tools/photon_detector.md)'s colors (condensed sky blue, weak white-yellow)
+  and end in its markers, but stand still. A dim beam delivers nothing right now; a red part is the path a beam would
+  have taken if a crossing beam had not annihilated it.
 * **Click** a machine or a beam to see its details; hovering shows a short summary.
 
 The system is the chamber, every beam meant for it (it ends in the chamber, or a crossing beam stopped it on the way),

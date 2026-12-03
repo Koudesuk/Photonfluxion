@@ -107,7 +107,8 @@ public final class Gimbal {
                 : set(yaw, tenth(pitch + step));
     }
 
-    private static double tenth(double degrees) {
+    /** Rounds to 0.1°, as every step button does. */
+    public static double tenth(double degrees) {
         return Math.round(degrees * 10.0) / 10.0;
     }
 

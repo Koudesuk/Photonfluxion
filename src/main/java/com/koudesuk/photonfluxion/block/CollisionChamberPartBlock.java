@@ -9,6 +9,7 @@ import com.koudesuk.photonfluxion.registry.ModItems;
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -118,6 +119,17 @@ public class CollisionChamberPartBlock extends Block implements BeamInteractor {
     @Override
     protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
         return new ItemStack(ModItems.COLLISION_CHAMBER.get());
+    }
+
+    /** Comparators read the chamber from any of its cells. */
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+        return MachineBlock.comparatorSignalAt(level, pos);
     }
 
     @Override

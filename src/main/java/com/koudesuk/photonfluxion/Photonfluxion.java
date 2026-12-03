@@ -4,10 +4,12 @@ import org.slf4j.Logger;
 
 import com.koudesuk.photonfluxion.beam.BeamCrossings;
 import com.koudesuk.photonfluxion.config.PhotonConfig;
+import com.koudesuk.photonfluxion.gametest.PhotonGameTests;
 import com.koudesuk.photonfluxion.item.MachineItemTooltip;
 import com.koudesuk.photonfluxion.network.BeamSync;
 import com.koudesuk.photonfluxion.network.LightLinkSync;
 import com.koudesuk.photonfluxion.network.ModPayloads;
+import com.koudesuk.photonfluxion.recipe.ActivationRecipes;
 import com.koudesuk.photonfluxion.registry.ModBlockEntities;
 import com.koudesuk.photonfluxion.registry.ModBlocks;
 import com.koudesuk.photonfluxion.registry.ModCapabilities;
@@ -15,6 +17,7 @@ import com.koudesuk.photonfluxion.registry.ModCreativeTabs;
 import com.koudesuk.photonfluxion.registry.ModDataComponents;
 import com.koudesuk.photonfluxion.registry.ModItems;
 import com.koudesuk.photonfluxion.registry.ModMenus;
+import com.koudesuk.photonfluxion.registry.ModRecipes;
 import com.koudesuk.photonfluxion.registry.ModSounds;
 import com.koudesuk.photonfluxion.registry.ModTriggers;
 import com.mojang.logging.LogUtils;
@@ -40,13 +43,18 @@ public class Photonfluxion {
         ModCreativeTabs.TABS.register(modBus);
         ModTriggers.TRIGGERS.register(modBus);
         ModSounds.SOUNDS.register(modBus);
+        ModRecipes.TYPES.register(modBus);
+        ModRecipes.SERIALIZERS.register(modBus);
+        PhotonGameTests.FUNCTIONS.register(modBus);
 
         modBus.addListener(ModCapabilities::register);
         modBus.addListener(ModPayloads::register);
         modBus.addListener(MachineItemTooltip::register);
+        modBus.addListener(PhotonGameTests::registerTests);
         NeoForge.EVENT_BUS.addListener(BeamCrossings::onLevelTick);
         NeoForge.EVENT_BUS.addListener(BeamSync::onLevelTick);
         NeoForge.EVENT_BUS.addListener(LightLinkSync::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(ActivationRecipes::onDatapackSync);
 
         container.registerConfig(ModConfig.Type.SERVER, PhotonConfig.SPEC);
     }

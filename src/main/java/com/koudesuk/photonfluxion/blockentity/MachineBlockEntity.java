@@ -40,6 +40,8 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
     protected MachineStatus status = MachineStatus.IDLE;
     /** Player who placed the machine; claim protection mods are asked on their behalf. Null in old saves. */
     private @Nullable UUID owner;
+    /** Last comparator reading neighbours were told about (not saved: the first update after loading re-sends it). */
+    private int lastComparatorSignal;
 
     protected MachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -87,11 +89,40 @@ public abstract class MachineBlockEntity extends BlockEntity implements MenuProv
         });
     }
 
-    /** Switches the animated (operation) textures; callers throttle this to avoid chunk remesh spam. */
+    /**
+     * Switches the animated (operation) textures; callers throttle this to avoid chunk remesh spam. Comparators are
+     * told about a changed reading on the same cadence.
+     */
     protected final void updateActive(boolean active) {
         BlockState state = getBlockState();
         if (level != null && state.getValue(MachineBlock.ACTIVE) != active) {
             level.setBlock(worldPosition, state.setValue(MachineBlock.ACTIVE, active), Block.UPDATE_CLIENTS);
+        }
+        updateComparators();
+    }
+
+    /**
+     * Comparator reading 0-15. Only machines whose block reports an analog output ({@link MachineBlock#hasComparatorOutput})
+     * are ever asked; the others keep 0, so they never notify anything.
+     */
+    public int comparatorSignal() {
+        return 0;
+    }
+
+    /** Every cell a comparator can read this machine from (the chamber answers from all 27). */
+    protected Iterable<BlockPos> comparatorCells() {
+        return List.of(worldPosition);
+    }
+
+    /** Notifies neighbouring comparators only when the reading actually changed. */
+    private void updateComparators() {
+        int signal = comparatorSignal();
+        if (level == null || signal == lastComparatorSignal) {
+            return;
+        }
+        lastComparatorSignal = signal;
+        for (BlockPos cell : comparatorCells()) {
+            level.updateNeighbourForOutputSignal(cell, level.getBlockState(cell).getBlock());
         }
     }
 

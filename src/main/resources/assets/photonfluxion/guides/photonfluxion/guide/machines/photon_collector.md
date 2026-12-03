@@ -35,6 +35,8 @@ the buffer content (up to **4,000 Photon/t**) as a **weak beam** straight out of
 | Output | Photon/t sent through the beam |
 | Beam | Where the beam ends (received, blocked, out of range...) |
 
+A comparator next to it reads how full its buffer is.
+
 The weak beam reaches **16** blocks. It is harmless by default, and a
 [Collision Chamber](collision_chamber.md) ignores weak beams: condense them first.
 

@@ -21,11 +21,11 @@ navigation:
 
 | 模組 | 功能 |
 | --- | --- |
-| JEI | 每個物品的說明頁；光子活化器會列在「光照活化」頁面上 |
+| JEI | 每個物品的說明頁；列出配方的「光子活化器」頁面；光子活化器也會列在「光照活化」頁面上 |
 | Jade | 按住Shift看向機器時顯示詳細診斷資訊 |
 | Cloth Config | 設定畫面 |
 | FTB Chunks、Open Parties and Claims | 光子束遵守領地保護 |
-| CC: Tweaked | 機器可作為周邊設備：`getStatus`、`getEnergy`、`getAngles`、`setAngles`、`getDiagnostics` |
+| CC: Tweaked | 機器可作為周邊設備：`getStatus`、`getEnergy`、`getAngles`、`setAngles`、`getDiagnostics`；反射鏡另有 `getRedstoneSteps`、`setRedstoneSteps` |
 | 任何 FE 模組 | 聚合器與活化器接收、對撞室提供標準 NeoForge 能量 |
 | 任何管線或漏斗 | 光子活化器透過 NeoForge 標準物品介面，在你指定的面接收原料、送出成品 |
 

@@ -28,7 +28,7 @@ navigation:
 3. [光學反射鏡](machines/mirror.md)：把光子束轉往任何方向。
 4. [光子對撞室](machines/collision_chamber.md)：讓兩道以上的聚合光子束對撞並產生 **FE**。
 
-光路建好之後，[光子活化器](machines/photon_activator.md)可以用一道光子束加上 FE，搭配管線大量活化光子錠。想調校整座發電系統時，
+光路建好之後，[光子活化器](machines/photon_activator.md)可以用一道光子束加上 FE，搭配管線大量活化光子錠，也能製作讓光子束無損穿過的[光學玻璃](optical_glass.md)。想調校整座發電系統時，
 [光子分析儀](machines/photon_analyzer.md)會以 3D 顯示一座光子對撞室與所有供應它的機器及各項數據，並能在同一個畫面直接調整。
 
 光子束是看不見的。手持[光子偵測器](tools/photon_detector.md)即可看見光子束，它也能幫你自動調整反射鏡。

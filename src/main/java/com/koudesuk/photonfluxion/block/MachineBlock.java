@@ -7,6 +7,7 @@ import com.koudesuk.photonfluxion.item.PhotonAnalyzerItem;
 import com.koudesuk.photonfluxion.item.PhotonDetectorItem;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -58,6 +59,30 @@ public abstract class MachineBlock<T extends MachineBlockEntity> extends BaseEnt
     @Override
     protected RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
+    }
+
+    /**
+     * Whether comparators read this machine. Off by default so a machine without a reading keeps behaving like a plain
+     * block for comparators (they may still read through it, as before).
+     */
+    protected boolean hasComparatorOutput() {
+        return false;
+    }
+
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return hasComparatorOutput();
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+        return comparatorSignalAt(level, pos);
+    }
+
+    /** The reading of the machine at {@code pos}; chamber parts answer for their controller. */
+    static int comparatorSignalAt(Level level, BlockPos pos) {
+        MachineBlockEntity machine = MachineBlockEntity.at(level, pos);
+        return machine != null ? machine.comparatorSignal() : 0;
     }
 
     @Override

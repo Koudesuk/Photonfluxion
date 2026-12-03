@@ -24,6 +24,8 @@ public class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.PHOTON_ACTIVATOR.get());
         dropSelf(ModBlocks.PHOTON_ANALYZER.get());
         dropSelf(ModBlocks.PHOTONIUM_BLOCK.get());
+        // unlike vanilla glass: no Silk Touch needed
+        dropSelf(ModBlocks.OPTICAL_GLASS.get());
     }
 
     @Override

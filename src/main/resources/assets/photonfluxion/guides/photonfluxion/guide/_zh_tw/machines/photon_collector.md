@@ -35,6 +35,8 @@ item_ids:
 | 輸出 | 每 tick 經由光子束送出的光子數 |
 | 光子束 | 光子束的終點狀態(已被接收、被阻擋、超出射程……) |
 
+旁邊的比較器會讀取緩衝的填滿程度。
+
 弱光子束射程為 **16** 格，預設不會造成傷害；[光子對撞室](collision_chamber.md)不接受弱光子束，需先經過聚合器。
 
 <RecipeFor id="photonfluxion:photon_collector" />

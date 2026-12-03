@@ -43,6 +43,12 @@ public class PhotonActivatorBlock extends DirectionalMachineBlock<PhotonActivato
         return ModBlockEntities.PHOTON_ACTIVATOR.get();
     }
 
+    /** Ingredient fill, like a furnace or chest. */
+    @Override
+    protected boolean hasComparatorOutput() {
+        return true;
+    }
+
     /** The window faces the player. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {

@@ -10,18 +10,26 @@ import org.jspecify.annotations.Nullable;
 import com.koudesuk.photonfluxion.beam.BeamKind;
 import com.koudesuk.photonfluxion.beam.BeamMath;
 import com.koudesuk.photonfluxion.beam.BeamReceiver;
+import com.koudesuk.photonfluxion.block.ChamberStructure;
 import com.koudesuk.photonfluxion.config.PhotonConfig;
 import com.koudesuk.photonfluxion.energy.EnergyBuffer;
+import com.koudesuk.photonfluxion.machine.ChamberArcs;
 import com.koudesuk.photonfluxion.machine.MachineKind;
 import com.koudesuk.photonfluxion.machine.MachineStatus;
 import com.koudesuk.photonfluxion.registry.ModBlockEntities;
+import com.koudesuk.photonfluxion.registry.ModSounds;
 import com.koudesuk.photonfluxion.registry.ModTriggers;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -37,6 +45,9 @@ import net.neoforged.neoforge.transfer.energy.EnergyHandlerUtil;
  * <p>
  * All beams collide at once, each with every other one ({@link #collide}); the result does not depend on any
  * order, and never exceeds the photons that came in.
+ * <p>
+ * Clients see its power as electric arcs ({@link ChamberArcs}): the server sends a quantized intensity level, only in
+ * the update tag and only when it changes.
  */
 public class CollisionChamberBlockEntity extends MachineBlockEntity implements BeamReceiver {
     public static final int STATUS = 0, CONDENSED_BEAMS = 1, WEAK_BEAMS = 2, INPUT = 3, COLLIDED = 4, GENERATED = 5,
@@ -58,6 +69,10 @@ public class CollisionChamberBlockEntity extends MachineBlockEntity implements B
     private long inputFlux;
     private long collided;
     private int generated;
+    /** {@link ChamberArcs#level}: computed on the server, synced to clients (never saved). */
+    private int arcLevel;
+    /** Client only: the arcs drawn around the receiver. */
+    private final ChamberArcs arcs = new ChamberArcs();
 
     public CollisionChamberBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.COLLISION_CHAMBER.get(), pos, state);
@@ -105,7 +120,37 @@ public class CollisionChamberBlockEntity extends MachineBlockEntity implements B
         if (level.getGameTime() % 10 == 0) {
             updateActive(generated > 0);
             reportGeneration(level);
+            syncArcs();
         }
+    }
+
+    /** Tells watching clients the arc intensity when it changes (it is quantized, so this stays rare). */
+    private void syncArcs() {
+        int next = ChamberArcs.level(generated, arcReference());
+        if (next != arcLevel) {
+            arcLevel = next;
+            syncToClient();
+        }
+    }
+
+    /** The FE/t of one maxed Photon Condenser pair colliding head-on: arc intensity 1. */
+    private static double arcReference() {
+        return 2.0 * PhotonConfig.CONDENSER_MAX_INPUT.getAsInt() * PhotonConfig.CONDENSER_EFFICIENCY.get()
+                * PhotonConfig.CHAMBER_FE_PER_PHOTON.get();
+    }
+
+    /** Client tick: the arcs follow the synced intensity, each new one with its own crackle. */
+    public void clientTick(Level level) {
+        ChamberArcs.Arc arc = arcs.tick(arcLevel);
+        if (arc != null) {
+            Vec3 at = Vec3.atLowerCornerOf(worldPosition).add(arc.points().get(arc.points().size() / 2));
+            level.playLocalSound(at.x, at.y, at.z, (arc.outward() ? ModSounds.CHAMBER_BURST : ModSounds.CHAMBER_ZAP).get(),
+                    SoundSource.BLOCKS, arc.volume(), arc.pitch(), false);
+        }
+    }
+
+    public ChamberArcs arcs() {
+        return arcs;
     }
 
     /** Feeds the owner's generation advancements (photonfluxion:chamber_generation); the owner must be online. */
@@ -134,6 +179,15 @@ public class CollisionChamberBlockEntity extends MachineBlockEntity implements B
             collided += share;
         }
         return (long) Math.floor(collided);
+    }
+
+    /** The collision maths alone (game tests): photons collided by condensed beams of these fluxes and travel directions. */
+    public static long collidedPhotons(long[] fluxes, Vec3[] directions, double minAlignment) {
+        List<Incoming> beams = new ArrayList<>(fluxes.length);
+        for (int i = 0; i < fluxes.length; i++) {
+            beams.add(new Incoming(BeamKind.CONDENSED, fluxes[i], directions[i], i));
+        }
+        return collide(beams, minAlignment);
     }
 
     /** Photons each beam collides, in list order: {@code min(flux_i, oncoming_i)} as described at {@link #collide}. */
@@ -190,6 +244,21 @@ public class CollisionChamberBlockEntity extends MachineBlockEntity implements B
         };
     }
 
+    /**
+     * Collision efficiency: collided / incoming condensed photons. Generation is pushed out at once, so the FE buffer
+     * would read ~0 and say nothing; this says how well the beams are aimed.
+     */
+    @Override
+    public int comparatorSignal() {
+        return inputFlux > 0 ? Mth.lerpDiscrete((float) ((double) collided / inputFlux), 0, 15) : 0;
+    }
+
+    /** Comparators may read any of the 27 cells. */
+    @Override
+    protected Iterable<BlockPos> comparatorCells() {
+        return ChamberStructure.cells(worldPosition);
+    }
+
     @Override
     public List<Component> diagnostics() {
         return List.of(
@@ -210,6 +279,14 @@ public class CollisionChamberBlockEntity extends MachineBlockEntity implements B
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         energy.load(input, "energy");
+        arcLevel = input.getIntOr("arc_level", 0);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+        tag.putInt("arc_level", arcLevel);
+        return tag;
     }
 
     @Override

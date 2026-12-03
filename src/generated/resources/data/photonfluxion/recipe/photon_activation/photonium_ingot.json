@@ -1,0 +1,8 @@
+{
+  "type": "photonfluxion:photon_activation",
+  "ingredient": "photonfluxion:inactive_photonium_ingot",
+  "result": {
+    "id": "photonfluxion:photonium_ingot"
+  },
+  "show_notification": false
+}

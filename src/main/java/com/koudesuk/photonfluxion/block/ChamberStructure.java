@@ -210,6 +210,21 @@ public final class ChamberStructure {
         return enter <= exit ? enter : -1.0;
     }
 
+    /**
+     * Distance (blocks) from the receiver's center to its surface along unit {@code dir}: where that ray leaves the
+     * nearest face plane in front of it (the receiver is convex, so that is the surface).
+     */
+    public static double receiverSurface(Vec3 dir) {
+        double nearest = Double.POSITIVE_INFINITY;
+        for (Face face : RECEIVER) {
+            double facing = face.normal().dot(dir);
+            if (facing > 1.0E-9) {
+                nearest = Math.min(nearest, face.distance() / facing);
+            }
+        }
+        return nearest;
+    }
+
     /** Energy capability of a part block: only the bottom-center connector exposes the chamber buffer. */
     public static @Nullable EnergyHandler connectorEnergy(Level level, BlockPos pos, BlockState state) {
         boolean connector = state.getValue(CollisionChamberPartBlock.PX) == 1

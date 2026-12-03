@@ -14,6 +14,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -36,6 +38,20 @@ public class CollisionChamberBlock extends MachineBlock<CollisionChamberBlockEnt
     @Override
     protected BlockEntityType<CollisionChamberBlockEntity> blockEntityType() {
         return ModBlockEntities.COLLISION_CHAMBER.get();
+    }
+
+    /** Collision efficiency: the share of the incoming photons that collide. */
+    @Override
+    protected boolean hasComparatorOutput() {
+        return true;
+    }
+
+    /** Clients tick the chamber too, for its arcs; the server ticks it like every machine. */
+    @Override
+    public <E extends BlockEntity> @Nullable BlockEntityTicker<E> getTicker(Level level, BlockState state, BlockEntityType<E> type) {
+        return level.isClientSide()
+                ? createTickerHelper(type, blockEntityType(), (l, pos, s, chamber) -> chamber.clientTick(l))
+                : super.getTicker(level, state, type);
     }
 
     @Override

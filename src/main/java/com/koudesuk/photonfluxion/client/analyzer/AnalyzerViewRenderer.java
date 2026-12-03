@@ -1,5 +1,6 @@
 package com.koudesuk.photonfluxion.client.analyzer;
 
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.ProjectionType;
@@ -73,8 +74,9 @@ public class AnalyzerViewRenderer extends PictureInPictureRenderer<AnalyzerViewR
         poseStack.translate(-center.x, -center.y, -center.z);
 
         FeatureRenderDispatcher features = minecraft.gameRenderer.getFeatureRenderDispatcher();
-        state.scene().submit(poseStack, features.getSubmitNodeStorage(), camera.zoom(), state.selectedMachine(),
-                state.selectedBeam(), state.hoveredBeam());
+        Vector3f axis = camera.rotation().conjugate().transform(new Vector3f(0.0F, 0.0F, 1.0F));
+        state.scene().submit(poseStack, features.getSubmitNodeStorage(), camera.zoom(), new Vec3(axis.x, axis.y, axis.z),
+                state.selectedMachine(), state.selectedBeam(), state.hoveredBeam());
         features.renderAllFeatures();
     }
 

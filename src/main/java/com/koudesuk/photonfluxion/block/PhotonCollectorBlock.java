@@ -30,6 +30,12 @@ public class PhotonCollectorBlock extends DirectionalMachineBlock<PhotonCollecto
         return ModBlockEntities.PHOTON_COLLECTOR.get();
     }
 
+    /** Buffer fill: a full buffer means nothing is taking the beam. */
+    @Override
+    protected boolean hasComparatorOutput() {
+        return true;
+    }
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;

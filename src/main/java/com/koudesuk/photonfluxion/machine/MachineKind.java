@@ -4,7 +4,7 @@ package com.koudesuk.photonfluxion.machine;
 public enum MachineKind {
     COLLECTOR(8),
     CONDENSER(13),
-    MIRROR(4),
+    MIRROR(8),
     CHAMBER(9),
     ACTIVATOR(17),
     /** Photon Analyzer: its own full-screen view, fed by a custom payload; status and link for the Detector. */

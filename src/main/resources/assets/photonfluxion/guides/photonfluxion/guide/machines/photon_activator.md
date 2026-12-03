@@ -14,15 +14,39 @@ item_ids:
   <Block id="photonfluxion:photon_activator" />
 </GameScene>
 
-Activates [Photonium](../photonium.md) in bulk: Inactive Photonium Ingots sit on a turntable inside, four lamps
-fire lasers at them, and the ingots slowly light up until they are Photonium Ingots. It needs **FE** and **one
-photon beam**, and it works up to 27 ingots at a time.
+Activates things with light, in bulk: Inactive Photonium Ingots sit on a turntable inside, four lamps fire lasers at
+them, and they slowly light up until they are [Photonium](../photonium.md) Ingots. Glass becomes
+[Optical Glass](../optical_glass.md) the same way. It needs **FE** and **one photon beam**, and it works up to 27 items
+at a time.
 
 * When placed, the window faces you, like a furnace.
-* It holds 9 stacks of Inactive Photonium Ingots and 9 stacks of Photonium Ingots.
-* Each operation turns **up to 27 ingots**; fewer are turned as they are. Ingots that arrive during an operation
-  join it, up to 27 per operation.
+* It holds 9 stacks of ingredients and 9 stacks of results.
+* Each operation turns **up to 27 items**; fewer are turned as they are. Items that arrive during an operation join
+  it, up to 27 per operation.
 * It uses **40 FE/t** while it works (20,000 FE buffer, up to 1,000 FE/t in).
+* It hums while it works, and chimes once when it has nothing left to activate.
+* A comparator next to it reads how full its ingredient slots are, like a chest's.
+
+## Recipes
+
+| Ingredient | Result | Photons per operation |
+| --- | --- | --- |
+| Inactive Photonium Ingot | Photonium Ingot | 8,000 |
+| Glass or any stained glass | Optical Glass | 2,000 |
+
+* An operation works one recipe: that of the first slot holding something it can activate. Other items wait their
+  turn, and items of the same recipe share an operation (white and red stained glass go in together).
+* Results of every kind share the 9 result slots.
+* JEI lists them on its **Photon Activator** page.
+
+Data packs can add more. A recipe file goes in a data pack's `data/<namespace>/recipe/` folder, with these fields:
+
+| Field | Meaning | Optical Glass recipe |
+| --- | --- | --- |
+| `type` | Always `photonfluxion:photon_activation` | `photonfluxion:photon_activation` |
+| `ingredient` | An item, or a tag starting with `#` | `#c:glass_blocks/cheap` |
+| `result` | The item made: its `id`, and a `count` (1 if left out) | `photonfluxion:optical_glass` |
+| `cost` | Photons it needs, as a share of the configured photons per operation (1 if left out) | `0.25` |
 
 ## The beam
 
@@ -38,7 +62,7 @@ The beam must enter through the **back** (the side opposite the window), **exact
 
 ## Speed
 
-Each operation uses **8,000 photons**, and the beam pays for it as fast as it delivers them:
+An operation on Photonium uses **8,000 photons**, and the beam pays for it as fast as it delivers them:
 
 ```
 time = 8,000 / beam Photon/t        ticks, at least 4 ticks (0.2 s)
@@ -53,6 +77,9 @@ time = 8,000 / beam Photon/t        ticks, at least 4 ticks (0.2 s)
 
 One [Photon Collector](photon_collector.md) surrounded by Photonium Blocks reaches roughly 1,200 Photon/t; for full speed,
 condense several collectors into one beam. Ingots thrown on the ground in the light take 15 seconds instead.
+
+Optical Glass needs a quarter of the photons: the same beam makes it four times as fast, and 500 Photon/t is already
+full speed (0.2 s).
 
 ## Photon buffer
 
@@ -69,19 +96,19 @@ front in the middle, top, bottom, left and right around it, the back at the bott
 | Items | Color | Pipes may |
 | --- | --- | --- |
 | None | gray | do nothing |
-| Ingredients in | red | insert Inactive Photonium Ingots |
-| Results out | blue | extract Photonium Ingots |
+| Ingredients in | red | insert anything it can activate |
+| Results out | blue | extract the results |
 | Both | purple | do both |
 
 The FE cross turns energy input on (green) or off for each face. The **back** is the beam input, drawn in the beam's
 color in both crosses: it takes neither items nor FE, so no pipe or cable can ever block the beam.
 
-**Eject** pushes the results into the inventories next to every output face. **Pull** takes Inactive Photonium Ingots
+**Eject** pushes the results into the inventories next to every output face. **Pull** takes what it can activate
 from the inventories next to every input face (chests, barrels, other mods' storage; a machine only gives what its own
 face outputs). Both work every half second, up to a stack per face.
 
 By default: ingredients in from the **top**, results out at the **bottom**, FE on the **left and right**.
 
-Breaking the activator drops its ingots. A [Wrench](../tools/wrench.md) picks it up with everything inside.
+Breaking the activator drops its contents. A [Wrench](../tools/wrench.md) picks it up with everything inside.
 
 <RecipeFor id="photonfluxion:photon_activator" />

@@ -13,6 +13,7 @@ import com.koudesuk.photonfluxion.energy.EnergyBuffer;
 import com.koudesuk.photonfluxion.machine.Aimable;
 import com.koudesuk.photonfluxion.machine.Angles;
 import com.koudesuk.photonfluxion.machine.Gimbal;
+import com.koudesuk.photonfluxion.machine.GimbalSpring;
 import com.koudesuk.photonfluxion.machine.MachineKind;
 import com.koudesuk.photonfluxion.machine.MachineStatus;
 import com.koudesuk.photonfluxion.machine.Mount;
@@ -49,6 +50,7 @@ public class PhotonCondenserBlockEntity extends BeamEmitterBlockEntity implement
     private final EnergyBuffer energy = new EnergyBuffer(
             PhotonConfig.CONDENSER_ENERGY_CAPACITY::getAsInt, PhotonConfig.CONDENSER_MAX_ENERGY_INPUT::getAsInt, () -> 0, this::setChanged);
     private final Gimbal nozzle = new Gimbal(LIMITS);
+    private final GimbalSpring spring = new GimbalSpring();
     private RedstoneMode redstone = RedstoneMode.IGNORED;
     private long pendingFlux;
     private int pendingBeams;
@@ -80,6 +82,11 @@ public class PhotonCondenserBlockEntity extends BeamEmitterBlockEntity implement
 
     public float pitch() {
         return nozzle.pitch();
+    }
+
+    /** Client: the drawn nozzle angles, gliding after the real ones. */
+    public GimbalSpring spring() {
+        return spring;
     }
 
     public @Nullable EnergyHandler energyFor(@Nullable Direction side) {

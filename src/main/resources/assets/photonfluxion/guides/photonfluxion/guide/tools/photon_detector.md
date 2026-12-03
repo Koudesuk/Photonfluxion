@@ -12,8 +12,18 @@ item_ids:
 
 <ItemImage id="photonfluxion:photon_detector" scale="3" />
 
-Beams are invisible. While you hold the Detector (in either hand), beams starting within 64 blocks are drawn:
-bright cyan for condensed beams, pale for weak ones.
+Beams are invisible. While you hold the Detector (in either hand), beams starting within 64 blocks are drawn.
+Condensed beams glow sky blue around a white core, with pulses running along them; weak beams are a faint warm line
+with white-yellow sparks drifting along it. The more photons a beam carries, the brighter it glows and the more sparks
+it carries. A beam that carries nothing right now is only a dim line: a guide for aiming.
+
+Where a beam ends, a marker tells how:
+
+| Marker | The beam |
+| --- | --- |
+| A soft glow in its colors | is received by a machine |
+| A red cross | is wasted: blocked, out of range, in an unloaded chunk or reflected too often |
+| A flickering white-violet star | was annihilated by a crossing condensed beam |
 
 ## Without a bound mirror
 

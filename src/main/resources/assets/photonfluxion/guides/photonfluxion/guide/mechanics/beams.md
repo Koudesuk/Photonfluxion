@@ -15,7 +15,8 @@ A beam is a straight ray traced through the world every 2 ticks, so changes are 
 * Any block with a collision shape stops it, at the exact shape (a slab only blocks its own half).
   **Glass blocks beams too.**
 * Blocks without collision (air, plants, torches...) let it through.
-* Blocks in the tag `photonfluxion:beam_transparent` let it through (empty by default; a hook for modpacks).
+* [Optical Glass](../optical_glass.md) lets it through without any loss, like every block in the tag
+  `photonfluxion:beam_transparent` (only Optical Glass by default; a hook for modpacks).
 * Unloaded chunks stop it.
 * Another condensed beam, outside a Collision Chamber: see *Crossing beams* below.
 
@@ -42,8 +43,8 @@ beams touch anywhere else, at any angle, they **annihilate** each other:
 * Both beams end at the meeting point. Whatever lies further along either beam (mirrors, condensers, a chamber)
   gets nothing from it.
 * The meeting point throws sparks that burn living things within **1.5 blocks**: 4 damage and 4 seconds of fire
-  every **2 seconds**, each time with a crackle.
-* The [Photon Detector](../tools/photon_detector.md) shows where each beam ends, and its diagnostics say
+  every **2 seconds**, each time with a bursting sound. While the beams cross, the point crackles like a fire.
+* The [Photon Detector](../tools/photon_detector.md) shows where each beam ends (a white-violet star), and its diagnostics say
   "Annihilated by a crossing beam".
 
 Two beams touch when their centers pass within 0.12 blocks of each other, which is when you see them touch. These

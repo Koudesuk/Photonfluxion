@@ -5,6 +5,7 @@ import org.jspecify.annotations.Nullable;
 import com.koudesuk.photonfluxion.block.MachineBlock;
 import com.koudesuk.photonfluxion.blockentity.MirrorBlockEntity;
 import com.koudesuk.photonfluxion.client.MachinePartModels;
+import com.koudesuk.photonfluxion.machine.GimbalSpring;
 import com.koudesuk.photonfluxion.machine.Mount;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -15,6 +16,7 @@ import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Util;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -39,10 +41,13 @@ public class MirrorRenderer implements BlockEntityRenderer<MirrorBlockEntity, Mi
     public void extractRenderState(MirrorBlockEntity mirror, State state, float partialTicks, Vec3 cameraPosition,
             ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(mirror, state, partialTicks, cameraPosition, breakProgress);
-        state.yaw = mirror.yaw();
-        state.pitch = mirror.pitch();
-        state.active = mirror.getBlockState().getValue(MachineBlock.ACTIVE);
         state.facing = mirror.facing();
+        // glides after the real angles in the world; the Photon Analyzer's level-less copies show them as they are
+        GimbalSpring spring = mirror.spring();
+        spring.follow(mirror.gimbal(), state.facing, mirror.getLevel() != null, Util.getNanos());
+        state.yaw = spring.yaw();
+        state.pitch = spring.pitch();
+        state.active = mirror.getBlockState().getValue(MachineBlock.ACTIVE);
     }
 
     @Override

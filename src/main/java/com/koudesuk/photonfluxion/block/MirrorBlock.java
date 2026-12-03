@@ -57,6 +57,12 @@ public class MirrorBlock extends MachineBlock<MirrorBlockEntity> implements Beam
         return ModBlockEntities.MIRROR.get();
     }
 
+    /** Number of beams bouncing off the mirror. */
+    @Override
+    protected boolean hasComparatorOutput() {
+        return true;
+    }
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
@@ -95,6 +101,16 @@ public class MirrorBlock extends MachineBlock<MirrorBlockEntity> implements Beam
                 && level.getBlockEntity(pos) instanceof MirrorBlockEntity mirror) {
             mirror.faceTowards(by.getDirection().getOpposite());
         }
+    }
+
+    /**
+     * Dust connects to the sides of an axis that has a redstone step ({@code direction} goes from the dust to this
+     * mirror). The block entity tells its neighbours when that changes.
+     */
+    @Override
+    public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction) {
+        return direction != null && level.getBlockEntity(pos) instanceof MirrorBlockEntity mirror
+                && mirror.connectsRedstone(direction.getOpposite());
     }
 
     @Override

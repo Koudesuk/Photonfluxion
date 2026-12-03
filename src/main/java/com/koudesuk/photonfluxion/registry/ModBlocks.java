@@ -11,7 +11,9 @@ import com.koudesuk.photonfluxion.block.PhotonCondenserBlock;
 import com.koudesuk.photonfluxion.block.PhotoniumBlock;
 
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -49,6 +51,20 @@ public final class ModBlocks {
                     .requiresCorrectToolForDrops()
                     .lightLevel(state -> 15)
                     .isRedstoneConductor((state, level, pos) -> false));
+
+    /**
+     * Glass beams pass through ({@code photonfluxion:beam_transparent}) while players and mobs cannot: a solid, safe
+     * beam path. Otherwise vanilla glass (same properties), except that it drops itself.
+     */
+    public static final DeferredBlock<TransparentBlock> OPTICAL_GLASS =
+            BLOCKS.registerBlock("optical_glass", TransparentBlock::new, p -> p.instrument(NoteBlockInstrument.HAT)
+                    .strength(0.3F)
+                    .sound(SoundType.GLASS)
+                    .noOcclusion()
+                    .isValidSpawn((state, level, pos, entity) -> false)
+                    .isRedstoneConductor((state, level, pos) -> false)
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos) -> false));
 
     private static BlockBehaviour.Properties machine(BlockBehaviour.Properties p) {
         return p.mapColor(MapColor.COLOR_LIGHT_BLUE)

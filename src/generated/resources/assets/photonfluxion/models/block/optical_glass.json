@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "photonfluxion:block/optical_glass/optical_glass"
+  }
+}

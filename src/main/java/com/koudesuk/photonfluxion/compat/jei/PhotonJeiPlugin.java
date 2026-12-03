@@ -1,6 +1,7 @@
 package com.koudesuk.photonfluxion.compat.jei;
 
 import com.koudesuk.photonfluxion.Photonfluxion;
+import com.koudesuk.photonfluxion.recipe.ActivationRecipes;
 import com.koudesuk.photonfluxion.registry.ModItems;
 
 import mezz.jei.api.IModPlugin;
@@ -27,7 +28,8 @@ public class PhotonJeiPlugin implements IModPlugin {
 
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
-        registration.addRecipeCategories(new LightActivationCategory(registration.getJeiHelpers().getGuiHelper()));
+        registration.addRecipeCategories(new LightActivationCategory(registration.getJeiHelpers().getGuiHelper()),
+                new PhotonActivationCategory(registration.getJeiHelpers().getGuiHelper()));
     }
 
     @Override
@@ -35,11 +37,13 @@ public class PhotonJeiPlugin implements IModPlugin {
         ModItems.ITEMS.getEntries().forEach(item -> registration.addIngredientInfo(item.get(),
                 Component.translatable("photonfluxion.jei.info." + item.getId().getPath())));
         registration.addRecipes(LightActivationCategory.TYPE, LightActivationCategory.recipes());
+        registration.addRecipes(PhotonActivationCategory.TYPE, ActivationRecipes.clientRecipes());
     }
 
     /** The Photon Activator does the same transformation as a machine (its info page tells how). */
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addCraftingStation(LightActivationCategory.TYPE, ModItems.PHOTON_ACTIVATOR.get());
+        registration.addCraftingStation(PhotonActivationCategory.TYPE, ModItems.PHOTON_ACTIVATOR.get());
     }
 }

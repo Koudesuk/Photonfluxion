@@ -40,12 +40,21 @@ public final class BeamSync {
             List<Vec3> points = path.points().size() > BeamSnapshotPayload.MAX_POINTS
                     ? path.points().subList(0, BeamSnapshotPayload.MAX_POINTS)
                     : path.points();
-            beams.add(new BeamSnapshotPayload.Beam(points, emitter.beamKind() == BeamKind.CONDENSED, emitter.emittedFlux() > 0));
+            boolean condensed = emitter.beamKind() == BeamKind.CONDENSED;
+            int strength = BeamSnapshotPayload.strength(emitter.emittedFlux(), fullFlux(condensed));
+            beams.add(new BeamSnapshotPayload.Beam(points, condensed, strength, path.end()));
             if (beams.size() >= BeamSnapshotPayload.MAX_BEAMS) {
                 break;
             }
         }
         return new BeamSnapshotPayload(beams);
+    }
+
+    /** The most a beam of this kind can carry with the current settings: the top of its strength scale. */
+    private static long fullFlux(boolean condensed) {
+        return condensed
+                ? (long) Math.floor(PhotonConfig.CONDENSER_MAX_INPUT.getAsInt() * PhotonConfig.CONDENSER_EFFICIENCY.get())
+                : PhotonConfig.COLLECTOR_MAX_OUTPUT.getAsInt();
     }
 
     private BeamSync() {}

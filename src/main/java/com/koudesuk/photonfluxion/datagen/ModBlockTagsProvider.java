@@ -33,8 +33,10 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
         tag(BlockTags.BEACON_BASE_BLOCKS).add(ModBlocks.PHOTONIUM_BLOCK.get());
         tag(ModTags.PHOTONIUM_STORAGE_BLOCKS).add(ModBlocks.PHOTONIUM_BLOCK.get());
         tag(Tags.Blocks.STORAGE_BLOCKS).addTag(ModTags.PHOTONIUM_STORAGE_BLOCKS);
-        // balancing hooks for modpacks / datapacks, empty by default
-        tag(ModTags.BEAM_TRANSPARENT);
+        // beams pass through Optical Glass; modpacks / datapacks may add more. Optical Glass is deliberately in no
+        // c:glass_blocks tag, so recipes taking "any glass" (ours included) never eat it
+        tag(ModTags.BEAM_TRANSPARENT).add(ModBlocks.OPTICAL_GLASS.get());
+        // balancing hook for modpacks / datapacks, empty by default
         tag(ModTags.LIGHT_SOURCE_BLACKLIST);
     }
 }

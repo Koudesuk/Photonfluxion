@@ -31,6 +31,16 @@ breaking any part breaks the whole chamber and drops the item once.
   [Photon and Energy Math](../mechanics/calculations.md).
 * Condensed beams may only meet in here: two condensed beams that cross anywhere else annihilate each other
   (see [Beams](../mechanics/beams.md)).
+* A comparator next to any cell of the multiblock structure reads the collision efficiency: collided ÷ incoming
+  condensed photons, 15 when all of them collide.
+
+## Arcs
+
+While it generates, electric arcs crawl over the receiver and leap into the air, each with a crackle, over a low hum.
+They follow the power: a few deep violet arcs at low power, then sky blue, frequent white-cyan arcs for one maxed pair
+of condensers meeting head-on, and white-hot ones with a violet fringe beyond that. The more power, the more of them
+leap outward. Turning on *Hide Lightning Flashes* in the accessibility settings switches the arc effects off; you
+still hear them.
 
 ## Energy output
 

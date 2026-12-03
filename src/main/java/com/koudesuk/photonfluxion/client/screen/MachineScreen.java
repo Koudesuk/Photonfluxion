@@ -56,15 +56,30 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     /** FE buffer shown as a tank; {@code details} are the extra tooltip lines. */
     private record Tank(int amount, int capacity, Function<MenuValues, List<Component>> details) {}
 
-    /** Menu value indices of a steerable machine and the limits its gimbal enforces on the server. */
-    record Steering(int yaw, int pitch, Gimbal.Limits limits, int redstone) {}
+    /**
+     * Menu value indices of a steerable machine and the limits its gimbal enforces on the server. {@code redstone} is
+     * the redstone mode (-1: none); {@code yawStep}/{@code pitchStep} are the Mirror's redstone steps (-1: none).
+     */
+    record Steering(int yaw, int pitch, Gimbal.Limits limits, int redstone, int yawStep, int pitchStep) {}
 
-    private record StepButton(Button button, boolean yawAxis, float step) {}
+    /** Whether a step button can make its whole step from {@code current}, exactly as the server would. */
+    @FunctionalInterface
+    interface StepCheck {
+        boolean canStep(double current, double step);
+    }
+
+    /**
+     * One row of {@link Gimbal#STEPS} buttons: its label, the x10 menu value it changes, the id of its first button and
+     * its range. A {@code header} line, if any, is drawn above it.
+     */
+    private record Axis(@Nullable String header, String label, int value, int firstButton, StepCheck check) {}
+
+    private record StepButton(Button button, Axis axis, float step) {}
 
     private final List<Row> rows;
     private final @Nullable Tank tank;
     private final @Nullable Steering steering;
-    private final boolean steerable;
+    private final List<Axis> axes;
     private final List<StepButton> stepButtons = new ArrayList<>();
     private @Nullable Button resetButton;
 
@@ -73,24 +88,49 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         this.rows = rows(menu.kind());
         this.tank = tank(menu.kind());
         this.steering = steering(menu.kind());
-        this.steerable = steering != null;
-    }
-
-    private static boolean isSteerable(MachineKind kind) {
-        return steering(kind) != null;
+        this.axes = axes(steering);
     }
 
     static @Nullable Steering steering(MachineKind kind) {
         return switch (kind) {
             case CONDENSER -> new Steering(PhotonCondenserBlockEntity.YAW_X10, PhotonCondenserBlockEntity.PITCH_X10,
-                    PhotonCondenserBlockEntity.LIMITS, PhotonCondenserBlockEntity.REDSTONE);
-            case MIRROR -> new Steering(MirrorBlockEntity.YAW_X10, MirrorBlockEntity.PITCH_X10, MirrorBlockEntity.LIMITS, -1);
+                    PhotonCondenserBlockEntity.LIMITS, PhotonCondenserBlockEntity.REDSTONE, -1, -1);
+            case MIRROR -> new Steering(MirrorBlockEntity.YAW_X10, MirrorBlockEntity.PITCH_X10, MirrorBlockEntity.LIMITS, -1,
+                    MirrorBlockEntity.YAW_STEP_X10, MirrorBlockEntity.PITCH_STEP_X10);
             default -> null;
         };
     }
 
+    /** The button rows: yaw and pitch, then the Mirror's redstone steps under their own header. */
+    private static List<Axis> axes(@Nullable Steering steering) {
+        if (steering == null) {
+            return List.of();
+        }
+        List<Axis> axes = new ArrayList<>(List.of(
+                new Axis(null, "yaw", steering.yaw(), 0, (current, step) -> steering.limits().canStep(true, current, step)),
+                new Axis(null, "pitch", steering.pitch(), Gimbal.STEPS.length,
+                        (current, step) -> steering.limits().canStep(false, current, step))));
+        if (steering.yawStep() >= 0) {
+            axes.add(new Axis("redstone_step", "yaw", steering.yawStep(), MirrorBlockEntity.BUTTON_YAW_STEP, MirrorBlockEntity::canStepRedstone));
+            axes.add(new Axis(null, "pitch", steering.pitchStep(), MirrorBlockEntity.BUTTON_PITCH_STEP, MirrorBlockEntity::canStepRedstone));
+        }
+        return axes;
+    }
+
+    /** Button area: a gap, each axis (and its header), then the Reset row; nothing for machines that do not steer. */
+    private static int buttonsHeight(List<Axis> axes) {
+        if (axes.isEmpty()) {
+            return 0;
+        }
+        int height = 4 + BUTTON_ROW;
+        for (Axis axis : axes) {
+            height += BUTTON_ROW + (axis.header() != null ? ROW : 0);
+        }
+        return height;
+    }
+
     private static int height(MachineKind kind) {
-        return TOP + rows(kind).size() * ROW + (isSteerable(kind) ? 3 * BUTTON_ROW + 4 : 0) + 8;
+        return TOP + rows(kind).size() * ROW + buttonsHeight(axes(steering(kind))) + 8;
     }
 
     @Override
@@ -98,21 +138,24 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         super.init();
         stepButtons.clear();
         resetButton = null;
-        if (!steerable) {
+        if (axes.isEmpty()) {
             return;
         }
         int y = topPos + TOP + rows.size() * ROW + 4;
-        int steps = Gimbal.STEPS.length;
-        for (int axis = 0; axis < 2; axis++) {
-            for (int step = 0; step < steps; step++) {
-                int id = axis * steps + step;
+        for (Axis axis : axes) {
+            if (axis.header() != null) {
+                y += ROW;
+            }
+            for (int step = 0; step < Gimbal.STEPS.length; step++) {
+                int id = axis.firstButton() + step;
                 int x = leftPos + STEP_X + step * (STEP_WIDTH + STEP_GAP);
                 Button button = addRenderableWidget(RoundedButton.create(Component.literal(stepLabel(Gimbal.STEPS[step])), b -> press(id),
-                        x, y + axis * BUTTON_ROW, STEP_WIDTH, 16));
-                stepButtons.add(new StepButton(button, axis == 0, Gimbal.STEPS[step]));
+                        x, y, STEP_WIDTH, 16));
+                stepButtons.add(new StepButton(button, axis, Gimbal.STEPS[step]));
             }
+            y += BUTTON_ROW;
         }
-        int last = y + 2 * BUTTON_ROW;
+        int last = y;
         resetButton = addRenderableWidget(RoundedButton.create(Component.translatable("photonfluxion.gui.button.reset"),
                 b -> press(Gimbal.BUTTON_RESET), leftPos + 8, last, 64, 16));
         if (menu.kind() == MachineKind.CONDENSER) {
@@ -136,14 +179,16 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         if (steering == null) {
             return;
         }
-        double yaw = menu.value(steering.yaw()) / 10.0;
-        double pitch = menu.value(steering.pitch()) / 10.0;
         for (StepButton step : stepButtons) {
-            step.button().active = steering.limits().canStep(step.yawAxis(), step.yawAxis() ? yaw : pitch, step.step());
+            step.button().active = step.axis().check().canStep(menu.value(step.axis().value()) / 10.0, step.step());
         }
         if (resetButton != null) {
+            double yaw = menu.value(steering.yaw()) / 10.0;
+            double pitch = menu.value(steering.pitch()) / 10.0;
             boolean redstoneDefault = steering.redstone() < 0 || menu.value(steering.redstone()) == RedstoneMode.IGNORED.ordinal();
-            resetButton.active = !(steering.limits().isDefault(yaw, pitch) && redstoneDefault);
+            boolean stepsDefault = steering.yawStep() < 0
+                    || menu.value(steering.yawStep()) == 0 && menu.value(steering.pitchStep()) == 0;
+            resetButton.active = !(steering.limits().isDefault(yaw, pitch) && redstoneDefault && stepsDefault);
         }
     }
 
@@ -237,10 +282,14 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             graphics.text(font, value, valueRight - font.width(value), y, VALUE, false);
             y += ROW;
         }
-        if (steerable) {
-            int buttons = TOP + rows.size() * ROW + 4;
-            graphics.text(font, Component.translatable("photonfluxion.gui.yaw"), 8, buttons + 4, LABEL, false);
-            graphics.text(font, Component.translatable("photonfluxion.gui.pitch"), 8, buttons + BUTTON_ROW + 4, LABEL, false);
+        int buttons = TOP + rows.size() * ROW + 4;
+        for (Axis axis : axes) {
+            if (axis.header() != null) {
+                graphics.text(font, Component.translatable("photonfluxion.gui." + axis.header()), 8, buttons + 2, ACCENT, false);
+                buttons += ROW;
+            }
+            graphics.text(font, Component.translatable("photonfluxion.gui." + axis.label()), 8, buttons + 4, LABEL, false);
+            buttons += BUTTON_ROW;
         }
     }
 
@@ -292,6 +341,10 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                     status(MirrorBlockEntity.STATUS),
                     new Row("yaw", m -> unit("degrees", tenths(m.value(MirrorBlockEntity.YAW_X10)))),
                     new Row("pitch", m -> unit("degrees", tenths(m.value(MirrorBlockEntity.PITCH_X10)))),
+                    new Row("yaw_redstone", m -> unit("step", signedTenths(m.value(MirrorBlockEntity.YAW_STEP_X10)),
+                            m.value(MirrorBlockEntity.YAW_SIGNAL))),
+                    new Row("pitch_redstone", m -> unit("step", signedTenths(m.value(MirrorBlockEntity.PITCH_STEP_X10)),
+                            m.value(MirrorBlockEntity.PITCH_SIGNAL))),
                     new Row("reflections", m -> number(m.value(MirrorBlockEntity.REFLECTIONS))));
             case CHAMBER -> List.of(
                     status(CollisionChamberBlockEntity.STATUS),
@@ -330,5 +383,9 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     static String tenths(int valueTimesTen) {
         return String.format(Locale.ROOT, "%.1f", valueTimesTen / 10.0);
+    }
+
+    private static String signedTenths(int valueTimesTen) {
+        return String.format(Locale.ROOT, "%+.1f", valueTimesTen / 10.0);
     }
 }

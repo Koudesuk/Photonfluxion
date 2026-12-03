@@ -1,0 +1,9 @@
+{
+  "type": "photonfluxion:photon_activation",
+  "cost": 0.25,
+  "ingredient": "#c:glass_blocks/cheap",
+  "result": {
+    "id": "photonfluxion:optical_glass"
+  },
+  "show_notification": false
+}

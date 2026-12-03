@@ -13,6 +13,7 @@ import com.koudesuk.photonfluxion.beam.BeamEnd;
 import com.koudesuk.photonfluxion.block.MachineBlock;
 import com.koudesuk.photonfluxion.block.WrenchActions;
 import com.koudesuk.photonfluxion.blockentity.MachineBlockEntity;
+import com.koudesuk.photonfluxion.client.BeamGlow;
 import com.koudesuk.photonfluxion.client.BeamRenderer;
 import com.koudesuk.photonfluxion.menu.PhotonAnalyzerMenu;
 import com.koudesuk.photonfluxion.network.AnalyzerSnapshotPayload;
@@ -54,13 +55,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * What the Photon Analyzer view draws, rebuilt from every snapshot. Coordinates are relative to the chamber, so the
  * floats the renderer uses stay small. Machines are drawn like in the world: the block model of their state, plus
  * their block entity renderer (mirror and nozzle angles) fed by a throw-away block entity loaded with the same client
- * data the world would send. Beams are glowing segments, like the Photon Detector shows them.
+ * data the world would send. Beams glow in the Photon Detector's colours and end in its markers, but stand still.
  */
 public final class AnalyzerScene {
-    private static final int CONDENSED = 0x4AE8F2;
-    private static final int WEAK = 0xC5FFFF;
-    private static final int LOST = 0xFF5A5A;
     private static final int SELECTED = 0xFFFFFF;
+    private static final BeamEnd[] ENDS = BeamEnd.values();
+    /** How bright the end marker of a beam that carries nothing is. */
+    private static final float GUIDE_LIGHT = 0.35F;
     private static final int[] NO_TINTS = new int[0];
     /** Beams and outlines stay at least this many GUI pixels wide, however far it zooms out. */
     private static final float MIN_PIXELS = 0.8F;
@@ -324,8 +325,11 @@ public final class AnalyzerScene {
 
     // ---- drawing --------------------------------------------------------------------------------------------
 
-    /** Submits the whole scene; the pose already maps scene coordinates to the texture. */
-    public void submit(PoseStack poseStack, SubmitNodeCollector collector, float zoom, @Nullable BlockPos selectedMachine,
+    /**
+     * Submits the whole scene; the pose already maps scene coordinates to the texture. {@code view}: the axis the view
+     * looks along, in scene coordinates (beams turn their glow to face it).
+     */
+    public void submit(PoseStack poseStack, SubmitNodeCollector collector, float zoom, Vec3 view, @Nullable BlockPos selectedMachine,
             int selectedBeam, int hoveredBeam) {
         Minecraft minecraft = Minecraft.getInstance();
         RandomSource random = RandomSource.create(0L);
@@ -351,15 +355,11 @@ public final class AnalyzerScene {
 
         float minRadius = MIN_PIXELS / Math.max(zoom, 1.0E-3F);
         Entry selected = selectedMachine == null ? null : entries.stream().filter(e -> e.world().equals(selectedMachine)).findFirst().orElse(null);
+        BeamGlow.Viewer viewer = BeamGlow.along(view);
         collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
             for (int i = 0; i < beams.size(); i++) {
-                Beam beam = beams.get(i);
-                boolean picked = i == selectedBeam || i == hoveredBeam;
-                float radius = Math.max(beam.condensed() ? 0.06F : 0.035F, minRadius) * (picked ? 1.8F : 1.0F);
-                int alpha = picked ? 0xF0 : beam.end() == BeamEnd.RECEIVED.ordinal() && beam.emitted() > 0 ? 0xC0 : 0x50;
-                int color = alpha << 24 | (i == selectedBeam ? SELECTED : beam.condensed() ? CONDENSED : WEAK);
-                polyline(pose, buffer, beamPoints.get(i), radius, color);
-                polyline(pose, buffer, lostPoints.get(i), radius * 0.7F, 0x70 << 24 | LOST);
+                beam(pose, buffer, beams.get(i), beamPoints.get(i), lostPoints.get(i), viewer, minRadius, i == selectedBeam,
+                        i == hoveredBeam);
             }
             if (selected != null) {
                 outlineBox(pose, buffer, outline(selected), Math.max(0.02F, minRadius), 0xE0 << 24 | SELECTED);
@@ -367,9 +367,26 @@ public final class AnalyzerScene {
         });
     }
 
-    private static void polyline(PoseStack.Pose pose, com.mojang.blaze3d.vertex.VertexConsumer buffer, List<Vec3> points, float radius, int color) {
-        for (int i = 0; i + 1 < points.size(); i++) {
-            BeamRenderer.segment(pose, buffer, points.get(i), points.get(i + 1), radius, color);
+    /**
+     * One beam: bright while it delivers, dim otherwise (and bright again while picked), white while selected; the rest
+     * of a path that a crossing beam cut off in red; a marker where it ends.
+     */
+    private static void beam(PoseStack.Pose pose, com.mojang.blaze3d.vertex.VertexConsumer buffer, Beam beam, List<Vec3> points,
+            List<Vec3> lost, BeamGlow.Viewer viewer, float minRadius, boolean selected, boolean hovered) {
+        boolean delivering = beam.end() == BeamEnd.RECEIVED.ordinal() && beam.emitted() > 0;
+        BeamGlow.Section rest = BeamGlow.beam(beam.condensed(), 1.0F, delivering);
+        float size = Math.max(1.0F, minRadius / rest.core());
+        rest = rest.scaled(size);
+        BeamGlow.Section section = selected || hovered ? rest.pulsed(1.0F) : rest;
+        BeamGlow.line(pose, buffer, viewer, points, selected ? section.tinted(SELECTED) : section);
+        BeamGlow.Section red = BeamGlow.beam(beam.condensed(), 1.0F, true).scaled(size * 0.7F).dimmed(0.55F);
+        BeamGlow.line(pose, buffer, viewer, lost, red.tinted(BeamGlow.WASTED));
+        int end = beam.end();
+        if (end >= 0 && end < ENDS.length && points.size() >= 2) {
+            Vec3 at = points.getLast();
+            Vec3 arriving = at.subtract(points.get(points.size() - 2)).normalize();
+            BeamGlow.marker(pose, buffer, viewer, ENDS[end], beam.condensed(), at, arriving, 0.0, size,
+                    beam.emitted() > 0 ? 1.0F : GUIDE_LIGHT);
         }
     }
 

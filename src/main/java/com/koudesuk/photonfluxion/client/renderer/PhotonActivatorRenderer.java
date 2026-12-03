@@ -7,7 +7,6 @@ import org.jspecify.annotations.Nullable;
 import com.koudesuk.photonfluxion.blockentity.PhotonActivatorBlockEntity;
 import com.koudesuk.photonfluxion.client.BeamRenderer;
 import com.koudesuk.photonfluxion.client.MachinePartModels;
-import com.koudesuk.photonfluxion.registry.ModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -25,6 +24,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomModelData;
@@ -78,16 +78,19 @@ public class PhotonActivatorRenderer implements BlockEntityRenderer<PhotonActiva
         state.working = activator.working();
         state.time = activator.getLevel() == null ? 0.0F : (activator.getLevel().getGameTime() % 24_000L) + partialTicks;
         if (activator.loaded()) {
-            itemModelResolver.updateForTopItem(state.ingot, ingot(activator.activation(partialTicks)), ItemDisplayContext.FIXED,
-                    activator.getLevel(), null, (int) activator.getBlockPos().asLong());
+            itemModelResolver.updateForTopItem(state.ingot, shown(activator.shown(), activator.activation(partialTicks)),
+                    ItemDisplayContext.FIXED, activator.getLevel(), null, (int) activator.getBlockPos().asLong());
         } else {
             state.ingot.clear();
         }
     }
 
-    /** An Inactive Photonium Ingot whose look follows {@code activation}: plain at 0, a Photonium Ingot at 1. */
-    private static ItemStack ingot(float activation) {
-        ItemStack stack = new ItemStack(ModItems.INACTIVE_PHOTONIUM_INGOT.get());
+    /**
+     * The item on the turntable with the activation as custom model data: the Inactive Photonium Ingot's item model
+     * turns from plain (0) into a Photonium Ingot (1); items whose model ignores it simply change when the batch ends.
+     */
+    private static ItemStack shown(Item item, float activation) {
+        ItemStack stack = new ItemStack(item);
         stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of(activation), List.of(), List.of(), List.of()));
         return stack;
     }

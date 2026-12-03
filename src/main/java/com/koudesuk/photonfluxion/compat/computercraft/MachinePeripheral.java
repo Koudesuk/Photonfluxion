@@ -7,6 +7,7 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 import com.koudesuk.photonfluxion.blockentity.MachineBlockEntity;
+import com.koudesuk.photonfluxion.blockentity.MirrorBlockEntity;
 import com.koudesuk.photonfluxion.machine.Aimable;
 import com.koudesuk.photonfluxion.machine.Angles;
 
@@ -27,6 +28,8 @@ import net.neoforged.neoforge.transfer.energy.EnergyHandler;
  * getEnergy()      -> { stored, capacity } or nil for machines without FE
  * getAngles()      -> { yaw, pitch } (Condenser, Mirror)
  * setAngles(y, p)  -> turns the machine (clamped to its limits); returns the angles actually set
+ * getRedstoneSteps()       -> { yaw, pitch }: Mirror degrees per redstone level (0 = ignores redstone)
+ * setRedstoneSteps(y, p)   -> sets them (clamped to -24..24); returns the steps actually set
  * </pre>
  */
 public final class MachinePeripheral implements IPeripheral {
@@ -89,6 +92,26 @@ public final class MachinePeripheral implements IPeripheral {
     public final Map<String, Object> setAngles(double yaw, double pitch) throws LuaException {
         aimable().setAngles(new Angles(yaw, pitch));
         return getAngles();
+    }
+
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> getRedstoneSteps() throws LuaException {
+        MirrorBlockEntity mirror = mirror();
+        return Map.of("yaw", mirror.yawStep(), "pitch", mirror.pitchStep());
+    }
+
+    /** Like the Mirror's screen: the mirror turns at once if it gets a signal. */
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> setRedstoneSteps(double yaw, double pitch) throws LuaException {
+        mirror().setRedstoneSteps(yaw, pitch);
+        return getRedstoneSteps();
+    }
+
+    private MirrorBlockEntity mirror() throws LuaException {
+        if (machine instanceof MirrorBlockEntity mirror) {
+            return mirror;
+        }
+        throw new LuaException("Only a Mirror has redstone steps");
     }
 
     private Aimable aimable() throws LuaException {

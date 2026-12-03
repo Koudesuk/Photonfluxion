@@ -208,10 +208,11 @@ has at least its own 45,000 photons coming at it, so each collides in full: 6 ×
 ## 9. Photon Activator
 
 A [Photon Activator](../machines/photon_activator.md) takes one beam of at least 100 Photon/t through its back and
-spends it on operations of **8,000 photons** each, each turning up to 27 ingots:
+spends it on operations of **8,000 photons** times the recipe's cost each (1 for Photonium, 0.25 for Optical Glass),
+each turning up to 27 items:
 
 ```
-time = max(4, 8,000 / flux)        ticks
+time = max(4, 8,000 × cost / flux)        ticks
 ```
 
 **Example**: the 1,200 Photon/t collector from section 3, aimed straight at the back: 8,000 / 1,200 = 6.7, so an

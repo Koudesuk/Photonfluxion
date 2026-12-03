@@ -119,6 +119,12 @@ public class ModModelProvider extends ModelProvider {
                 new TextureMapping().put(TextureSlot.ALL, texture("photonium_block/photonium_block")), blocks.modelOutput);
         blocks.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(ModBlocks.PHOTONIUM_BLOCK.get(), BlockModelGenerators.plainVariant(photonium)));
         blocks.registerSimpleItemModel(ModBlocks.PHOTONIUM_BLOCK.get(), photonium);
+
+        // plain cube; its texture is semi-transparent, so 26.1 puts it in the translucent layer by itself
+        Identifier opticalGlass = ModelTemplates.CUBE_ALL.create(ModBlocks.OPTICAL_GLASS.get(),
+                new TextureMapping().put(TextureSlot.ALL, texture("optical_glass/optical_glass")), blocks.modelOutput);
+        blocks.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(ModBlocks.OPTICAL_GLASS.get(), BlockModelGenerators.plainVariant(opticalGlass)));
+        blocks.registerSimpleItemModel(ModBlocks.OPTICAL_GLASS.get(), opticalGlass);
     }
 
     /**

@@ -62,4 +62,14 @@ public enum Mount {
     public Vec3 toModel(Direction facing, Vec3 world) {
         return BeamMath.rotateX(BeamMath.rotateY(world, yRot(facing)), xRot(facing));
     }
+
+    /** The world side a side of the model ends up on. */
+    public Direction toWorld(Direction facing, Direction model) {
+        return Direction.getApproximateNearest(toWorld(facing, Vec3.atLowerCornerOf(model.getUnitVec3i())));
+    }
+
+    /** The side of the model that ends up on a world side. */
+    public Direction toModel(Direction facing, Direction world) {
+        return Direction.getApproximateNearest(toModel(facing, Vec3.atLowerCornerOf(world.getUnitVec3i())));
+    }
 }

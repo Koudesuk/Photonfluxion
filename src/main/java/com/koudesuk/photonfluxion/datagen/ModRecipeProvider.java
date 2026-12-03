@@ -3,15 +3,22 @@ package com.koudesuk.photonfluxion.datagen;
 import java.util.concurrent.CompletableFuture;
 
 import com.koudesuk.photonfluxion.Photonfluxion;
+import com.koudesuk.photonfluxion.recipe.PhotonActivationRecipe;
 import com.koudesuk.photonfluxion.registry.ModItems;
 import com.koudesuk.photonfluxion.registry.ModTags;
 
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
 import net.neoforged.neoforge.common.Tags;
 
 /** Vanilla-material recipes (design spec §9.3); balancing seeds, not final costs. */
@@ -158,6 +165,17 @@ public class ModRecipeProvider extends RecipeProvider {
                 .requires(ModTags.PHOTONIUM_INGOTS)
                 .unlockedBy(getHasName(ModItems.PHOTONIUM_INGOT.get()), has(ModItems.PHOTONIUM_INGOT.get()))
                 .save(output);
+
+        // Photon Activator (photonfluxion:photon_activation). cost = share of the configured photonsPerOperation:
+        // the ingot recipe at 1 is exactly the machine's behaviour before recipes were data-driven
+        activation("photonium_ingot", Ingredient.of(ModItems.INACTIVE_PHOTONIUM_INGOT.get()), ModItems.PHOTONIUM_INGOT.get(), 1.0);
+        // any plain or stained glass (c:glass_blocks/cheap: no tinted glass); only in the Activator, never in the world
+        activation("optical_glass", tag(Tags.Items.GLASS_BLOCKS_CHEAP), ModItems.OPTICAL_GLASS.get(), 0.25);
+    }
+
+    private void activation(String name, Ingredient input, Item result, double cost) {
+        output.accept(ResourceKey.create(Registries.RECIPE, Photonfluxion.id("photon_activation/" + name)),
+                new PhotonActivationRecipe(new Recipe.CommonInfo(false), input, new ItemStackTemplate(result), cost), null);
     }
 
     public static final class Runner extends RecipeProvider.Runner {

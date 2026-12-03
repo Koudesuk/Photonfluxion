@@ -6,7 +6,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.koudesuk.photonfluxion.blockentity.PhotonActivatorBlockEntity;
 import com.koudesuk.photonfluxion.machine.MachineKind;
-import com.koudesuk.photonfluxion.registry.ModItems;
+import com.koudesuk.photonfluxion.recipe.ActivationRecipes;
 import com.koudesuk.photonfluxion.registry.ModMenus;
 
 import net.minecraft.core.BlockPos;
@@ -16,6 +16,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
 import net.neoforged.neoforge.transfer.item.ResourceHandlerSlot;
 
@@ -46,7 +47,8 @@ public class PhotonActivatorMenu extends AbstractContainerMenu {
         this.pos = pos;
         this.data = data;
         this.machine = machine;
-        grid(ingredients, INGREDIENTS_X, PhotonActivatorMenu::isIngredient);
+        Level level = inventory.player.level();
+        grid(ingredients, INGREDIENTS_X, stack -> ActivationRecipes.isIngredient(level, stack));
         grid(results, RESULTS_X, stack -> false);
         addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
         addDataSlots(data);
@@ -59,11 +61,6 @@ public class PhotonActivatorMenu extends AbstractContainerMenu {
         return new PhotonActivatorMenu(containerId, inventory, pos,
                 new ItemStacksResourceHandler(PhotonActivatorBlockEntity.SLOTS), new ItemStacksResourceHandler(PhotonActivatorBlockEntity.SLOTS),
                 PackedIntData.client(MachineKind.ACTIVATOR.valueCount()), null);
-    }
-
-    /** Plain Inactive Photonium Ingots, the only ones the activator takes. */
-    private static boolean isIngredient(ItemStack stack) {
-        return stack.is(ModItems.INACTIVE_PHOTONIUM_INGOT.get()) && stack.isComponentsPatchEmpty();
     }
 
     /**
@@ -94,7 +91,7 @@ public class PhotonActivatorMenu extends AbstractContainerMenu {
         return machine != null && machine.handleMenuButton(buttonId);
     }
 
-    /** Shift-click: machine slots to the inventory; Inactive Photonium Ingots from the inventory to the ingredients. */
+    /** Shift-click: machine slots to the inventory; activatable items from the inventory to the ingredients. */
     @Override
     public ItemStack quickMoveStack(Player player, int slotIndex) {
         Slot slot = slots.get(slotIndex);
@@ -106,7 +103,7 @@ public class PhotonActivatorMenu extends AbstractContainerMenu {
         boolean done;
         if (slotIndex < MACHINE_SLOTS) {
             done = moveItemStackTo(stack, MACHINE_SLOTS, INVENTORY_END, true);
-        } else if (isIngredient(stack)) {
+        } else if (ActivationRecipes.isIngredient(player.level(), stack)) {
             done = moveItemStackTo(stack, 0, PhotonActivatorBlockEntity.SLOTS, false);
         } else if (slotIndex < INVENTORY_END - 9) {
             done = moveItemStackTo(stack, INVENTORY_END - 9, INVENTORY_END, false);

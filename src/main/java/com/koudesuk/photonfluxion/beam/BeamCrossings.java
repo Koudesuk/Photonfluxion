@@ -9,13 +9,13 @@ import org.jspecify.annotations.Nullable;
 
 import com.koudesuk.photonfluxion.blockentity.BeamEmitterBlockEntity;
 import com.koudesuk.photonfluxion.config.PhotonConfig;
+import com.koudesuk.photonfluxion.registry.ModSounds;
 import com.koudesuk.photonfluxion.registry.ModTriggers;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
@@ -36,6 +36,8 @@ public final class BeamCrossings {
     /** Condensed beams are drawn 0.06 thick, so two of them visibly touch when their axes come this close. */
     private static final double TOUCH = 0.12;
     private static final int SPARK_INTERVAL = 2;
+    /** Ticks between two crackles of the steady annihilation sound. */
+    private static final int CRACKLE_INTERVAL = 10;
 
     /** One straight leg of a beam; {@code offset} is the path length before it. */
     private record Leg(Vec3 from, Vec3 dir, double length, double offset) {
@@ -204,8 +206,12 @@ public final class BeamCrossings {
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 6, 0.2, 0.2, 0.2, 0.15);
             level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0.1, 0.1, 0.1, 0.05);
         }
+        if (time % CRACKLE_INTERVAL == 0) {
+            level.playSound(null, p.x, p.y, p.z, ModSounds.BEAM_CROSSING.get(), SoundSource.BLOCKS, 0.6F,
+                    0.8F + 0.4F * level.getRandom().nextFloat());
+        }
         if (time % PhotonConfig.BEAM_CROSSING_INTERVAL.getAsInt() == 0) {
-            level.playSound(null, p.x, p.y, p.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.2F, 1.8F);
+            level.playSound(null, p.x, p.y, p.z, ModSounds.BEAM_CROSSING_BURST.get(), SoundSource.BLOCKS, 0.2F, 1.8F);
             if (BeamDamage.appliesTo(BeamKind.CONDENSED)) {
                 BeamDamage.burst(level, p, PhotonConfig.BEAM_CROSSING_RADIUS.get(), a.owner(), b.owner());
             }

@@ -109,13 +109,14 @@ public final class PhotonConfig {
                     "Also the rate the photon buffer is drawn at while the beam is too weak or gone")
             .defineInRange("minBeamInput", 100, 1, 1_000_000);
     public static final ModConfigSpec.IntValue ACTIVATOR_PHOTONS_PER_OPERATION = B
-            .comment("Photons one operation uses; it takes photonsPerOperation / (beam Photon/t) ticks")
+            .comment("Photons one operation uses, times its recipe's cost (Photonium 1, Optical Glass 0.25);",
+                    "it takes that / (beam Photon/t) ticks")
             .defineInRange("photonsPerOperation", 8_000, 1, Integer.MAX_VALUE);
     public static final ModConfigSpec.IntValue ACTIVATOR_MIN_TICKS = B
             .comment("Shortest time (ticks) of one operation, however strong the beam; photons beyond that rate go to the buffer")
             .defineInRange("minOperationTicks", 4, 1, 1_200);
     public static final ModConfigSpec.IntValue ACTIVATOR_BATCH = B
-            .comment("Most Inactive Photonium Ingots one operation turns into Photonium Ingots (fewer are turned as they are)")
+            .comment("Most items one operation activates (fewer are turned as they are)")
             .defineInRange("ingotsPerOperation", 27, 1, 576);
     public static final ModConfigSpec.IntValue ACTIVATOR_PHOTON_BUFFER = B
             .comment("Internal photon buffer: fills with the photons the activator does not use, and keeps it running when the beam fails")

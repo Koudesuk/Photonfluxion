@@ -15,6 +15,7 @@ import com.koudesuk.photonfluxion.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -115,6 +116,13 @@ public class PhotonCollectorBlockEntity extends BeamEmitterBlockEntity {
             case SHARED -> shared ? 1 : 0;
             default -> 0;
         };
+    }
+
+    /** Buffer fill, like a container. The buffer only drains while a receiver takes the beam, so full = beam lost. */
+    @Override
+    public int comparatorSignal() {
+        int capacity = PhotonConfig.COLLECTOR_BUFFER.getAsInt();
+        return capacity > 0 ? Mth.lerpDiscrete((float) buffer / capacity, 0, 15) : 0;
     }
 
     @Override

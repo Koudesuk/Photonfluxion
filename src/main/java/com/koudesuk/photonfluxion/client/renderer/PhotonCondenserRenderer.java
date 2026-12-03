@@ -5,6 +5,7 @@ import org.jspecify.annotations.Nullable;
 import com.koudesuk.photonfluxion.block.MachineBlock;
 import com.koudesuk.photonfluxion.blockentity.PhotonCondenserBlockEntity;
 import com.koudesuk.photonfluxion.client.MachinePartModels;
+import com.koudesuk.photonfluxion.machine.GimbalSpring;
 import com.koudesuk.photonfluxion.machine.Mount;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -15,6 +16,7 @@ import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Util;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -42,8 +44,11 @@ public class PhotonCondenserRenderer implements BlockEntityRenderer<PhotonConden
             ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(condenser, state, partialTicks, cameraPosition, breakProgress);
         state.facing = condenser.facing();
-        state.yaw = condenser.yaw();
-        state.pitch = condenser.pitch();
+        // glides after the real angles in the world; the Photon Analyzer's level-less copies show them as they are
+        GimbalSpring spring = condenser.spring();
+        spring.follow(condenser.gimbal(), state.facing, condenser.getLevel() != null, Util.getNanos());
+        state.yaw = spring.yaw();
+        state.pitch = spring.pitch();
         state.active = condenser.getBlockState().getValue(MachineBlock.ACTIVE);
     }
 

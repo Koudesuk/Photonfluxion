@@ -23,11 +23,11 @@ screen lists every option with its description and allowed range; otherwise the 
 
 | Mod | What it adds |
 | --- | --- |
-| JEI | An information page for every item; the Photon Activator is listed on the Light Activation page |
+| JEI | An information page for every item; a **Photon Activator** page with its recipes; the activator is also listed on the Light Activation page |
 | Jade | Machine diagnostics while you look at a machine and hold Shift (Jade's *Show Details* key) |
 | Cloth Config | The config screen |
 | FTB Chunks, Open Parties and Claims | Beams respect claims |
-| CC: Tweaked | Machines are peripherals: `getStatus`, `getEnergy`, `getAngles`, `setAngles`, `getDiagnostics` |
+| CC: Tweaked | Machines are peripherals: `getStatus`, `getEnergy`, `getAngles`, `setAngles`, `getDiagnostics`; mirrors also `getRedstoneSteps`, `setRedstoneSteps` |
 | Any FE mod | Condensers and activators accept, chambers provide standard NeoForge energy |
 | Any pipe or hopper | The Photon Activator takes ingredients and gives results through standard NeoForge item access, on the faces you choose |
 

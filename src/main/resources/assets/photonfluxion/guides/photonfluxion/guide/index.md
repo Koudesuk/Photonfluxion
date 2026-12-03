@@ -30,7 +30,8 @@ Everything is built from [Photonium](photonium.md), iron activated by light.
 4. [Collision Chamber](machines/collision_chamber.md): collides two or more condensed beams and generates **FE**.
 
 Once the light flows, a [Photon Activator](machines/photon_activator.md) uses a beam and FE to activate Photonium in
-bulk, with pipes. To tune a whole generator, a [Photon Analyzer](machines/photon_analyzer.md) shows one Collision
+bulk, with pipes, and to make [Optical Glass](optical_glass.md), which beams cross without loss. To tune a whole
+generator, a [Photon Analyzer](machines/photon_analyzer.md) shows one Collision
 Chamber and every machine feeding it in 3D, with the numbers, and adjusts them from the same screen.
 
 Beams are invisible. Hold a [Photon Detector](tools/photon_detector.md) to see them; it can also aim mirrors for you.

@@ -31,6 +31,7 @@ public final class ModItems {
             ITEMS.registerItem("inactive_photonium_ingot", InactivePhotoniumIngotItem::new);
     public static final DeferredItem<Item> PHOTONIUM_INGOT = ITEMS.registerSimpleItem("photonium_ingot");
     public static final DeferredItem<BlockItem> PHOTONIUM_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.PHOTONIUM_BLOCK);
+    public static final DeferredItem<BlockItem> OPTICAL_GLASS = ITEMS.registerSimpleBlockItem(ModBlocks.OPTICAL_GLASS);
     public static final DeferredItem<GuideBookItem> GUIDE_BOOK = ITEMS.registerItem("guide_book", GuideBookItem::new, p -> p.stacksTo(1));
 
     private ModItems() {}

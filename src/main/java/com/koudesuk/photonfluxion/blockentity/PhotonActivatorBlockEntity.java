@@ -17,6 +17,8 @@ import com.koudesuk.photonfluxion.machine.MachineKind;
 import com.koudesuk.photonfluxion.machine.MachineStatus;
 import com.koudesuk.photonfluxion.machine.SideConfig;
 import com.koudesuk.photonfluxion.menu.PhotonActivatorMenu;
+import com.koudesuk.photonfluxion.recipe.ActivationRecipes;
+import com.koudesuk.photonfluxion.recipe.PhotonActivationRecipe;
 import com.koudesuk.photonfluxion.registry.ModBlockEntities;
 import com.koudesuk.photonfluxion.registry.ModItems;
 import com.koudesuk.photonfluxion.registry.ModSounds;
@@ -26,10 +28,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Clearable;
@@ -39,6 +43,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
@@ -57,7 +63,8 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 /**
- * Turns Inactive Photonium Ingots into Photonium Ingots, a batch at a time, with photons and FE.
+ * Activates items by its {@code photonfluxion:photon_activation} recipes (Inactive Photonium Ingots into Photonium
+ * Ingots, glass into Optical Glass, ...), a batch at a time, with photons and FE.
  * <p>
  * Photons come from one beam entering the back face square on ({@link PhotonActivatorBlock#interact} stops every
  * other beam). An operation needs {@code photonsPerOperation} photons and the beam pays for it as fast as it
@@ -82,16 +89,16 @@ public class PhotonActivatorBlockEntity extends MachineBlockEntity implements Be
     private static final int FULL_SPEED_STREAK = 64;
     /** Ticks between auto-pull and auto-eject moves. */
     private static final int TRANSFER_INTERVAL = 10;
-    /** The hum is the beacon's ambient loop, about four seconds long. */
-    private static final int HUM_INTERVAL = 80;
-    private static final int CHIME_INTERVAL = 10;
+    private static final float CHIME_VOLUME = 0.8F;
     private static final int SYNC_INTERVAL = 20;
     private static final int SPARK_INTERVAL = 4;
     /** Turntable speed in degrees per tick while working: one turn every six seconds, like a microwave. */
     public static final float SPIN_PER_TICK = 3.0F;
 
-    private final Slots ingredients = new Slots(ModItems.INACTIVE_PHOTONIUM_INGOT.get());
-    private final Slots results = new Slots(ModItems.PHOTONIUM_INGOT.get());
+    /** Anything a {@code photonfluxion:photon_activation} recipe takes (plain items only). */
+    private final Slots ingredients = new Slots(true);
+    /** Only the machine puts results here; pipes and the menu can only take them out. */
+    private final Slots results = new Slots(false);
     private final ResourceHandler<ItemResource> insertIngredients = new Access(ingredients, true, false);
     private final ResourceHandler<ItemResource> extractResults = new Access(results, false, true);
     private final ResourceHandler<ItemResource> both = new CombinedResourceHandler<>(insertIngredients, extractResults);
@@ -115,10 +122,17 @@ public class PhotonActivatorBlockEntity extends MachineBlockEntity implements Be
     private int beamState = BEAM_NONE;
     /** Photons spent in the last tick: the working speed. */
     private long rate;
-    private long nextHum;
-    private long lastChime;
     private long syncedRate = -1;
     private boolean syncedLoaded;
+    /**
+     * Photons the current operation needs: its recipe's share of the configured cost. Worked out every tick from the
+     * ingredients (no recipe is saved), so a progress saved before recipes existed simply carries on.
+     */
+    private long cost = 1L;
+    /** The item on the turntable: what the current (or last) recipe activates. Server side, synced for the renderer. */
+    private Item shown = ModItems.INACTIVE_PHOTONIUM_INGOT.get();
+    private @Nullable Item syncedShown;
+    private long syncedCost = -1;
 
     // client side: what the renderer animates between two syncs
     private long shownCost = 1;
@@ -174,9 +188,9 @@ public class PhotonActivatorBlockEntity extends MachineBlockEntity implements Be
     @Override
     public void serverTick(ServerLevel level) {
         takeBeam();
+        RecipeHolder<PhotonActivationRecipe> recipe = refresh(level);
         long beam = beamState == BEAM_OK ? beamFlux : 0L;
-        long cost = PhotonConfig.ACTIVATOR_PHOTONS_PER_OPERATION.getAsInt();
-        MachineStatus blocked = blocked();
+        MachineStatus blocked = blocked(recipe);
         rate = 0L;
         boolean fullSpeed = false;
         if (blocked != null) {
@@ -210,7 +224,7 @@ public class PhotonActivatorBlockEntity extends MachineBlockEntity implements Be
         if (rate > 0 || photons != before) {
             setChanged();
         }
-        boolean finished = progress >= cost && finish(level);
+        boolean finished = progress >= cost && finish(level, recipe);
 
         long time = level.getGameTime();
         if (time % TRANSFER_INTERVAL == 0) {
@@ -221,7 +235,6 @@ public class PhotonActivatorBlockEntity extends MachineBlockEntity implements Be
                 transfer(level, SideConfig.ItemMode::outputs, false);
             }
         }
-        playHum(level, time);
         if (time % 10 == 0) {
             updateActive(rate > 0);
         }
@@ -235,9 +248,12 @@ public class PhotonActivatorBlockEntity extends MachineBlockEntity implements Be
     private void sync(long time, boolean finished) {
         boolean nowLoaded = isLoaded();
         boolean speedChanged = Math.abs(rate - syncedRate) * 8 > syncedRate;
-        if (finished || speedChanged || nowLoaded != syncedLoaded || rate > 0 && time % SYNC_INTERVAL == 0) {
+        boolean contentsChanged = shown != syncedShown || cost != syncedCost;
+        if (finished || speedChanged || contentsChanged || nowLoaded != syncedLoaded || rate > 0 && time % SYNC_INTERVAL == 0) {
             syncedRate = rate;
             syncedLoaded = nowLoaded;
+            syncedShown = shown;
+            syncedCost = cost;
             syncToClient();
         }
     }
@@ -253,19 +269,72 @@ public class PhotonActivatorBlockEntity extends MachineBlockEntity implements Be
         pendingBeams = 0;
     }
 
-    /** Ingots the current operation turns: every ingredient, up to {@code ingotsPerOperation}. */
-    private int batch() {
-        return Math.min(count(ingredients), PhotonConfig.ACTIVATOR_BATCH.getAsInt());
+    /** Works out the current recipe, the photons it needs and the item on the turntable from the ingredients. */
+    private @Nullable RecipeHolder<PhotonActivationRecipe> refresh(ServerLevel level) {
+        RecipeHolder<PhotonActivationRecipe> recipe = recipe(level);
+        int configured = PhotonConfig.ACTIVATOR_PHOTONS_PER_OPERATION.getAsInt();
+        cost = recipe != null ? recipe.value().photons(configured) : configured;
+        if (recipe != null) {
+            shown = firstMatching(recipe);
+        }
+        return recipe;
+    }
+
+    /**
+     * The recipe of the first ingredient slot whose item has one. Mixed contents are fine: the other recipes wait for
+     * their turn, and items of the same recipe (white and red stained glass) share a batch.
+     */
+    private @Nullable RecipeHolder<PhotonActivationRecipe> recipe(ServerLevel level) {
+        for (int i = 0; i < ingredients.size(); i++) {
+            ItemResource resource = ingredients.getResource(i);
+            if (!resource.isEmpty()) {
+                RecipeHolder<PhotonActivationRecipe> recipe = ActivationRecipes.find(level, resource.toStack());
+                if (recipe != null) {
+                    return recipe;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean matches(RecipeHolder<PhotonActivationRecipe> recipe, ItemResource resource) {
+        return !resource.isEmpty() && resource.isComponentsPatchEmpty() && recipe.value().input().test(resource.toStack());
+    }
+
+    /** The item of the first slot the recipe takes: what stands on the turntable. */
+    private Item firstMatching(RecipeHolder<PhotonActivationRecipe> recipe) {
+        for (int i = 0; i < ingredients.size(); i++) {
+            if (matches(recipe, ingredients.getResource(i))) {
+                return ingredients.getResource(i).getItem();
+            }
+        }
+        return shown;
+    }
+
+    /** Items the current operation turns: every ingredient of its recipe, up to {@code ingotsPerOperation}. */
+    private int batch(@Nullable RecipeHolder<PhotonActivationRecipe> recipe) {
+        if (recipe == null) {
+            return 0;
+        }
+        int matching = 0;
+        for (int i = 0; i < ingredients.size(); i++) {
+            if (matches(recipe, ingredients.getResource(i))) {
+                matching += ingredients.getAmountAsInt(i);
+            }
+        }
+        return Math.min(matching, PhotonConfig.ACTIVATOR_BATCH.getAsInt());
     }
 
     /** Why no operation can run this tick, or null when one can (photons are checked when paying). */
-    private @Nullable MachineStatus blocked() {
-        int batch = batch();
-        if (batch == 0) {
+    private @Nullable MachineStatus blocked(@Nullable RecipeHolder<PhotonActivationRecipe> recipe) {
+        int batch = batch(recipe);
+        if (recipe == null || batch == 0) {
             return MachineStatus.NO_INGREDIENTS;
         }
+        ItemStackTemplate result = recipe.value().resultTemplate();
+        int made = batch * result.count();
         try (Transaction simulation = Transaction.openRoot()) {
-            if (ResourceHandlerUtil.insertStacking(results, ItemResource.of(ModItems.PHOTONIUM_INGOT.get()), batch, simulation) < batch) {
+            if (ResourceHandlerUtil.insertStacking(results, ItemResource.of(result), made, simulation) < made) {
                 return MachineStatus.RESULTS_FULL;
             }
         }
@@ -273,23 +342,33 @@ public class PhotonActivatorBlockEntity extends MachineBlockEntity implements Be
     }
 
     /**
-     * Swaps the ingredients there are now (up to a full batch, so ingots piped in meanwhile join it) for results,
+     * Swaps the ingredients there are now (up to a full batch, so items piped in meanwhile join it) for results,
      * all or nothing.
      */
-    private boolean finish(ServerLevel level) {
-        int batch = batch();
-        if (batch == 0) {
+    private boolean finish(ServerLevel level, @Nullable RecipeHolder<PhotonActivationRecipe> recipe) {
+        int batch = batch(recipe);
+        if (recipe == null || batch == 0) {
             return false;
         }
+        ItemStackTemplate result = recipe.value().resultTemplate();
+        int made = batch * result.count();
         try (Transaction transaction = Transaction.openRoot()) {
-            if (ingredients.extract(ItemResource.of(ModItems.INACTIVE_PHOTONIUM_INGOT.get()), batch, transaction) < batch
-                    || ResourceHandlerUtil.insertStacking(results, ItemResource.of(ModItems.PHOTONIUM_INGOT.get()), batch, transaction) < batch) {
+            int left = batch;
+            for (int i = 0; i < ingredients.size() && left > 0; i++) {
+                ItemResource resource = ingredients.getResource(i);
+                if (matches(recipe, resource)) {
+                    left -= ingredients.extract(i, resource, Math.min(left, ingredients.getAmountAsInt(i)), transaction);
+                }
+            }
+            if (left > 0 || ResourceHandlerUtil.insertStacking(results, ItemResource.of(result), made, transaction) < made) {
                 return false;
             }
             transaction.commit();
         }
-        // an operation joins the streak when every photon of it came at full speed; a whole stack in a row wins
-        fullSpeedIngots = fullSpeedPhotons >= progress ? fullSpeedIngots + batch : 0;
+        // an operation joins the streak when every photon of it came at full speed; a whole stack in a row wins.
+        // Only Photonium counts: any other recipe ends the streak
+        boolean photonium = result.typeHolder().value() == ModItems.PHOTONIUM_INGOT.get();
+        fullSpeedIngots = photonium && fullSpeedPhotons >= progress ? fullSpeedIngots + batch : 0;
         if (fullSpeedIngots >= FULL_SPEED_STREAK) {
             reportFullSpeed(level);
             fullSpeedIngots = 0;
@@ -299,22 +378,11 @@ public class PhotonActivatorBlockEntity extends MachineBlockEntity implements Be
         setChanged();
         Vec3 ingot = ingotPosition();
         level.sendParticles(ParticleTypes.END_ROD, ingot.x, ingot.y, ingot.z, 6, 0.12, 0.08, 0.12, 0.02);
-        long time = level.getGameTime();
-        if (time - lastChime >= CHIME_INTERVAL) {
-            lastChime = time;
-            level.playSound(null, worldPosition, ModSounds.ACTIVATOR_DONE.get(), SoundSource.BLOCKS, 0.6F, 1.2F);
+        // the chime says the work is done: only after the last batch, when nothing is left to activate
+        if (recipe(level) == null) {
+            level.playSound(null, worldPosition, ModSounds.ACTIVATOR_DONE.get(), SoundSource.BLOCKS, CHIME_VOLUME, 1.2F);
         }
         return true;
-    }
-
-    /** The hum starts with the work and repeats as long as it goes on. */
-    private void playHum(ServerLevel level, long time) {
-        if (rate == 0L) {
-            nextHum = 0L;
-        } else if (time >= nextHum) {
-            nextHum = time + HUM_INTERVAL;
-            level.playSound(null, worldPosition, ModSounds.ACTIVATOR_WORKING.get(), SoundSource.BLOCKS, 0.5F, 1.4F);
-        }
     }
 
     /** Feeds the hidden challenge photonfluxion:main/gotta_go_fast; the owner must be online. */
@@ -327,9 +395,9 @@ public class PhotonActivatorBlockEntity extends MachineBlockEntity implements Be
     }
 
     /**
-     * Auto-pull and auto-eject: on every face whose mode {@code uses}, moves Inactive Photonium Ingots in from the
+     * Auto-pull and auto-eject: on every face whose mode {@code uses}, moves activatable items in from the
      * neighbouring inventory ({@code pull}) or results out into it. The neighbour's own rules apply (a machine only
-     * gives what its face outputs), and the ingredient slots only take plain Inactive Photonium Ingots.
+     * gives what its face outputs), and the ingredient slots only take plain items some recipe takes.
      */
     private void transfer(ServerLevel level, Predicate<SideConfig.ItemMode> uses, boolean pull) {
         for (Direction side : Direction.values()) {
@@ -398,6 +466,11 @@ public class PhotonActivatorBlockEntity extends MachineBlockEntity implements Be
         return loaded;
     }
 
+    /** The item standing on the turntable (client: as last synced). */
+    public Item shown() {
+        return shown;
+    }
+
     public float spin(float partialTick) {
         float delta = spin - previousSpin;
         return previousSpin + (delta < 0.0F ? delta + 360.0F : delta) * partialTick;
@@ -434,7 +507,7 @@ public class PhotonActivatorBlockEntity extends MachineBlockEntity implements Be
         return switch (index) {
             case STATUS -> status.ordinal();
             case PROGRESS -> BeamMath.clampToInt(progress);
-            case COST -> PhotonConfig.ACTIVATOR_PHOTONS_PER_OPERATION.getAsInt();
+            case COST -> BeamMath.clampToInt(cost);
             case RATE -> BeamMath.clampToInt(rate);
             case BEAM -> BeamMath.clampToInt(beamFlux);
             case BEAM_STATE -> beamState;
@@ -468,9 +541,26 @@ public class PhotonActivatorBlockEntity extends MachineBlockEntity implements Be
         };
     }
 
+    /**
+     * Ingredient fill, like a vanilla container ({@code AbstractContainerMenu#getRedstoneSignalFromContainer}): every
+     * slot counts, so one full stack of nine reads 2. NeoForge's {@code ResourceHandlerUtil} helper averages only the
+     * occupied slots instead, which would read 15 for that single stack.
+     */
+    @Override
+    public int comparatorSignal() {
+        float fill = 0.0F;
+        for (int i = 0; i < ingredients.size(); i++) {
+            int amount = ingredients.getAmountAsInt(i);
+            if (amount > 0) {
+                fill += (float) amount / ingredients.getResource(i).getMaxStackSize();
+            }
+        }
+        return Mth.lerpDiscrete(fill / ingredients.size(), 0, 15);
+    }
+
     @Override
     public List<Component> diagnostics() {
-        int cost = PhotonConfig.ACTIVATOR_PHOTONS_PER_OPERATION.getAsInt();
+        int cost = BeamMath.clampToInt(Math.max(1L, this.cost));
         return List.of(
                 line("status", status.component()),
                 line("activator_beam", beamComponent(beamState, BeamMath.clampToInt(beamFlux), PhotonConfig.ACTIVATOR_MIN_BEAM.getAsInt())),
@@ -521,6 +611,7 @@ public class PhotonActivatorBlockEntity extends MachineBlockEntity implements Be
         rate = Math.max(0L, input.getLongOr("rate", 0L));
         shownCost = Math.max(1L, input.getLongOr("cost", 1L));
         loaded = input.getBooleanOr("loaded", false);
+        input.read("shown", BuiltInRegistries.ITEM.byNameCodec()).ifPresent(item -> shown = item);
         shownProgress = progress;
     }
 
@@ -542,27 +633,35 @@ public class PhotonActivatorBlockEntity extends MachineBlockEntity implements Be
      */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        // a chunk can be sent before the first tick after loading: work the cost out now, not from the field's default
+        if (level instanceof ServerLevel server) {
+            refresh(server);
+        }
         TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
         output.putLong("progress", progress);
         output.putLong("rate", rate);
-        output.putLong("cost", PhotonConfig.ACTIVATOR_PHOTONS_PER_OPERATION.getAsInt());
+        output.putLong("cost", cost);
         output.putBoolean("loaded", isLoaded());
+        output.store("shown", BuiltInRegistries.ITEM.byNameCodec(), shown);
         sides.save(output);
         return output.buildResult();
     }
 
-    /** Nine slots of one item, plain ones only, so a batch always matches what {@link #finish} extracts. */
+    /**
+     * Nine slots. Ingredients take plain items some activation recipe takes, so a batch always matches what
+     * {@link #finish} extracts; results take anything, as only the machine fills them (pipes and the menu only take).
+     */
     private final class Slots extends ItemStacksResourceHandler {
-        private final Item item;
+        private final boolean ingredient;
 
-        Slots(Item item) {
+        Slots(boolean ingredient) {
             super(SLOTS);
-            this.item = item;
+            this.ingredient = ingredient;
         }
 
         @Override
         public boolean isValid(int index, ItemResource resource) {
-            return resource.is(item) && resource.isComponentsPatchEmpty();
+            return !ingredient || resource.isComponentsPatchEmpty() && ActivationRecipes.isIngredient(level, resource.toStack());
         }
 
         @Override
