@@ -10,6 +10,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -51,9 +52,24 @@ public final class LightLinkOverlay {
                 Gizmos.cuboid(box, GizmoStyle.stroke(color)).setAlwaysOnTop();
                 Vec3 from = box.getCenter();
                 for (BlockPos collector : source.collectors()) {
-                    Gizmos.line(from, Vec3.atCenterOf(collector), color, LINE_WIDTH).setAlwaysOnTop();
+                    link(from, Vec3.atCenterOf(collector), color);
                 }
             }
+        }
+    }
+
+    /**
+     * One link, drawn as pieces at most a block long. A gizmo line hands its whole length to the shader as the vertex
+     * normal, which is packed into bytes clamped to [-1, 1] per axis: a long diagonal line arrives with a bent
+     * direction, and shader packs that widen lines along it (Iris) lose the line. Pieces no longer than a block keep
+     * every axis within range, like the edges of the outlines, so the direction stays exact.
+     */
+    private static void link(Vec3 from, Vec3 to, int color) {
+        int pieces = Mth.ceil(from.distanceTo(to));
+        for (int i = 0; i < pieces; i++) {
+            Vec3 a = from.lerp(to, (double) i / pieces);
+            Vec3 b = from.lerp(to, (double) (i + 1) / pieces);
+            Gizmos.line(a, b, color, LINE_WIDTH).setAlwaysOnTop();
         }
     }
 

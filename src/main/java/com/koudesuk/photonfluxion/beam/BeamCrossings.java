@@ -2,12 +2,15 @@ package com.koudesuk.photonfluxion.beam;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import org.jspecify.annotations.Nullable;
 
 import com.koudesuk.photonfluxion.blockentity.BeamEmitterBlockEntity;
+import com.koudesuk.photonfluxion.compat.claims.ClaimProtection;
 import com.koudesuk.photonfluxion.config.PhotonConfig;
 import com.koudesuk.photonfluxion.registry.ModSounds;
 import com.koudesuk.photonfluxion.registry.ModTriggers;
@@ -31,6 +34,9 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  * point, so a beam already cut upstream cuts nothing further on. Only meetings inside a block that handles beams do
  * not count (mirror, condenser, and the whole chamber, where colliding is the point): several beams may share a
  * mirror or a receiver, but beams that touch before they get in annihilate like any others.
+ * <p>
+ * A meeting also counts only where the owners of both beams may act (FTB Chunks, Open Parties and Claims), so nobody
+ * can cut the beams inside someone else's claim with a beam of their own; nor in a chunk that is not loaded.
  */
 public final class BeamCrossings {
     /** Condensed beams are drawn 0.06 thick, so two of them visibly touch when their axes come this close. */
@@ -46,8 +52,8 @@ public final class BeamCrossings {
         }
     }
 
-    /** The legs of one path, and the box around them grown by {@link #TOUCH}. */
-    private record Shape(List<Leg> legs, AABB bounds) {}
+    /** The legs of one path, the box around them grown by {@link #TOUCH}, and the owner of the beam. */
+    private record Shape(List<Leg> legs, AABB bounds, @Nullable UUID owner) {}
 
     private record Beam(BeamEmitterBlockEntity emitter, Shape shape) {}
 
@@ -82,22 +88,27 @@ public final class BeamCrossings {
 
     /**
      * Where each of these full condensed paths would end when they all shine at once, by the very rules the live
-     * beams follow every tick (infinity = not cut). Nothing happens in the world: the Photon Analyzer previews with it.
+     * beams follow every tick (infinity = not cut); {@code owners} holds the owner of each path. Nothing happens in
+     * the world: the Photon Analyzer previews with it.
      */
-    public static double[] cuts(ServerLevel level, List<BeamPath> paths) {
+    public static double[] cuts(ServerLevel level, List<BeamPath> paths, List<@Nullable UUID> owners) {
         if (!PhotonConfig.BEAM_CROSSING_ENABLED.getAsBoolean()) {
             double[] none = new double[paths.size()];
             Arrays.fill(none, Double.POSITIVE_INFINITY);
             return none;
         }
-        return resolve(paths.size(), meetings(level, paths.stream().map(BeamCrossings::shape).toList()));
+        List<Shape> shapes = new ArrayList<>(paths.size());
+        for (int i = 0; i < paths.size(); i++) {
+            shapes.add(shape(paths.get(i), owners.get(i)));
+        }
+        return resolve(paths.size(), meetings(level, shapes));
     }
 
     private static Beam beam(BeamEmitterBlockEntity emitter, BeamPath path) {
-        return new Beam(emitter, shape(path));
+        return new Beam(emitter, shape(path, emitter.owner()));
     }
 
-    private static Shape shape(BeamPath path) {
+    private static Shape shape(BeamPath path, @Nullable UUID owner) {
         List<Vec3> points = path.points();
         List<Leg> legs = new ArrayList<>();
         AABB bounds = new AABB(points.getFirst(), points.getFirst());
@@ -110,31 +121,58 @@ public final class BeamCrossings {
             bounds = bounds.minmax(new AABB(a, b));
             offset += length;
         }
-        return new Shape(legs, bounds.inflate(TOUCH));
+        return new Shape(legs, bounds.inflate(TOUCH), owner);
     }
 
+    /**
+     * Every meeting of every pair of beams. Sweep and prune: with the beams sorted by the west edge of their box, the
+     * pairs worth testing for {@code a} are the ones that start before its box ends, so beams of far apart bases (a
+     * whole server's in one level) are never compared at all.
+     */
     private static List<Meeting> meetings(ServerLevel level, List<Shape> beams) {
+        int[] order = IntStream.range(0, beams.size()).boxed()
+                .sorted(Comparator.comparingDouble(i -> beams.get(i).bounds().minX))
+                .mapToInt(Integer::intValue)
+                .toArray();
         List<Meeting> meetings = new ArrayList<>();
-        for (int a = 0; a < beams.size(); a++) {
-            for (int b = a + 1; b < beams.size(); b++) {
-                if (!beams.get(a).bounds().intersects(beams.get(b).bounds())) {
-                    continue;
-                }
-                for (Leg la : beams.get(a).legs()) {
-                    for (Leg lb : beams.get(b).legs()) {
-                        double[] st = approach(la, lb);
-                        if (st == null) {
-                            continue;
-                        }
-                        Vec3 point = la.at(st[0]).add(lb.at(st[1])).scale(0.5);
-                        if (!(level.getBlockState(BlockPos.containing(point)).getBlock() instanceof BeamInteractor)) {
-                            meetings.add(new Meeting(a, b, la.offset() + st[0], lb.offset() + st[1], point));
-                        }
-                    }
+        for (int i = 0; i < order.length; i++) {
+            AABB box = beams.get(order[i]).bounds();
+            for (int j = i + 1; j < order.length && beams.get(order[j]).bounds().minX <= box.maxX; j++) {
+                if (box.intersects(beams.get(order[j]).bounds())) {
+                    meet(level, order[i], order[j], beams, meetings);
                 }
             }
         }
         return meetings;
+    }
+
+    /** Adds the meetings of beams {@code a} and {@code b}: every pair of their legs that comes within {@link #TOUCH}. */
+    private static void meet(ServerLevel level, int a, int b, List<Shape> beams, List<Meeting> meetings) {
+        Shape sa = beams.get(a);
+        Shape sb = beams.get(b);
+        for (Leg la : sa.legs()) {
+            for (Leg lb : sb.legs()) {
+                double[] st = approach(la, lb);
+                if (st == null) {
+                    continue;
+                }
+                Vec3 point = la.at(st[0]).add(lb.at(st[1])).scale(0.5);
+                if (counts(level, BlockPos.containing(point), sa.owner(), sb.owner())) {
+                    meetings.add(new Meeting(a, b, la.offset() + st[0], lb.offset() + st[1], point));
+                }
+            }
+        }
+    }
+
+    /**
+     * Whether two beams annihilate where they touch in {@code cell}: not inside a block that handles beams, not in a
+     * chunk that is not loaded (a path may be a few ticks old), and only where both owners may act.
+     */
+    private static boolean counts(ServerLevel level, BlockPos cell, @Nullable UUID ownerA, @Nullable UUID ownerB) {
+        return level.isLoaded(cell)
+                && !(level.getBlockState(cell).getBlock() instanceof BeamInteractor)
+                && ClaimProtection.mayAffect(level, ownerA, cell)
+                && ClaimProtection.mayAffect(level, ownerB, cell);
     }
 
     /**

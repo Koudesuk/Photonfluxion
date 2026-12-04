@@ -21,7 +21,8 @@ item_ids:
 * **Hold it** (either hand): every light source a [Photon Collector](../machines/photon_collector.md) uses is
   outlined and linked to its collectors with a line, even through walls. **Yellow** means only one collector uses it.
   **Blue** means several collectors share its budget, so each gets less. A light without an outline reaches no
-  collector (too far, too dim or blocked). Use it to plan a better layout.
+  collector (too far, too dim or blocked). Use it to plan a better layout. With an Iris shader pack enabled, the
+  outlines and lines do not show through walls.
 
 The Wrench is in the `c:tools/wrench` tag: wrenches from other mods work on Photonfluxion machines, and this wrench
 works on machines of other mods that support the tag.

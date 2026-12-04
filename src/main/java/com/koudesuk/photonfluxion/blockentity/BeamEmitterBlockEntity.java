@@ -15,6 +15,7 @@ import com.koudesuk.photonfluxion.config.PhotonConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -99,7 +100,7 @@ public abstract class BeamEmitterBlockEntity extends MachineBlockEntity {
         }
         BeamPath current = path;
         for (int i = 0; i < current.mirrors().size(); i++) {
-            if (level.getBlockEntity(current.mirrors().get(i)) instanceof MirrorBlockEntity mirror) {
+            if (loadedAt(level, current.mirrors().get(i)) instanceof MirrorBlockEntity mirror) {
                 mirror.onReflect(time, current.incomingAtMirror(i));
             }
         }
@@ -107,12 +108,20 @@ public abstract class BeamEmitterBlockEntity extends MachineBlockEntity {
             BeamDamage.apply(level, current, owner());
         }
         if (current.end() == BeamEnd.RECEIVED && current.target() != null
-                && level.getBlockEntity(current.target()) instanceof BeamReceiver receiver) {
+                && loadedAt(level, current.target()) instanceof BeamReceiver receiver) {
             long delivered = BeamTracer.attenuate(emitted, current.mirrors().size());
             receiver.receiveBeam(beamKind(), delivered, current.finalDirection(), worldPosition);
             return true;
         }
         return false;
+    }
+
+    /**
+     * The block entity at {@code pos}, or null when its chunk is not loaded. The path may be a few ticks old (it is
+     * retraced every {@code retraceInterval}), and asking an unloaded chunk for a block entity would load it.
+     */
+    private static @Nullable BlockEntity loadedAt(ServerLevel level, BlockPos pos) {
+        return level.isLoaded(pos) ? level.getBlockEntity(pos) : null;
     }
 
     /** 0 = no path yet, otherwise {@link BeamEnd} ordinal + 1 (menu encoding). */

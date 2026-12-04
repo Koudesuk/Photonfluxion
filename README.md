@@ -36,7 +36,8 @@ Craft the **Photonfluxion Guide** in game to learn the rest.
 
 ## Contact
 
-Found a bug, have an idea, or want to work on Photonfluxion together? Contact me at <koudesuk105@gmail.com>.
+Found a bug? Please open an issue on the [issue tracker](https://github.com/Koudesuk/Photonfluxion/issues).
+Have an idea, or want to work on Photonfluxion together? Contact me at <koudesuk105@gmail.com>.
 
 ## License
 

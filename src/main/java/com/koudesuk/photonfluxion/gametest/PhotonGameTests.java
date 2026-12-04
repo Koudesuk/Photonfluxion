@@ -1,12 +1,16 @@
 package com.koudesuk.photonfluxion.gametest;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
 import com.koudesuk.photonfluxion.Photonfluxion;
+import com.koudesuk.photonfluxion.beam.BeamCrossings;
+import com.koudesuk.photonfluxion.beam.BeamEnd;
 import com.koudesuk.photonfluxion.beam.BeamKind;
 import com.koudesuk.photonfluxion.beam.BeamMath;
+import com.koudesuk.photonfluxion.beam.BeamPath;
 import com.koudesuk.photonfluxion.block.ChamberStructure;
 import com.koudesuk.photonfluxion.blockentity.CollisionChamberBlockEntity;
 import com.koudesuk.photonfluxion.blockentity.MirrorBlockEntity;
@@ -80,6 +84,8 @@ public final class PhotonGameTests {
         test("beam_strength", 20, PhotonGameTests::beamStrength);
         test("arc_scale", 20, PhotonGameTests::arcScale);
         test("receiver_surface", 20, PhotonGameTests::receiverSurface);
+        test("beam_crossings", 20, PhotonGameTests::beamCrossings);
+        test("chamber_one_beam_per_source", 20, PhotonGameTests::chamberOneBeamPerSource);
     }
 
     private static void test(String name, int maxTicks, Consumer<GameTestHelper> body) {
@@ -242,7 +248,48 @@ public final class PhotonGameTests {
         helper.succeed();
     }
 
+    /**
+     * Crossing beams annihilate where they meet, whatever order they come in: two perpendicular beams both end at their
+     * crossing; a beam above them and one further along the same line are left alone.
+     */
+    private static void beamCrossings(GameTestHelper helper) {
+        BeamPath along = straight(helper, new Vec3(10, 1.5, 3), new Vec3(20, 1.5, 3));
+        BeamPath east = straight(helper, new Vec3(0, 1.5, 3), new Vec3(6, 1.5, 3));
+        BeamPath above = straight(helper, new Vec3(0, 3.5, 0), new Vec3(6, 3.5, 0));
+        BeamPath south = straight(helper, new Vec3(3, 1.5, 0), new Vec3(3, 1.5, 6));
+        double[] cuts = BeamCrossings.cuts(helper.getLevel(), List.of(along, east, above, south), Collections.nCopies(4, null));
+        helper.assertTrue(Double.isInfinite(cuts[0]), "a beam further along the line must not be cut, got " + cuts[0]);
+        near(helper, "east beam ends at the crossing", cuts[1], 3.0);
+        helper.assertTrue(Double.isInfinite(cuts[2]), "a beam above must not be cut, got " + cuts[2]);
+        near(helper, "south beam ends at the crossing", cuts[3], 3.0);
+        helper.succeed();
+    }
+
+    private static BeamPath straight(GameTestHelper helper, Vec3 from, Vec3 to) {
+        Vec3 a = helper.absoluteVec(from);
+        Vec3 b = helper.absoluteVec(to);
+        return new BeamPath(List.of(a, b), BeamEnd.OUT_OF_RANGE, null, b.subtract(a).normalize(), List.of());
+    }
+
     // ---- machines --------------------------------------------------------------------------------------------------
+
+    /**
+     * A chamber takes one beam per source and tick. An emitter that keeps firing while the chamber does not tick
+     * (loaded but beyond simulation distance) must not pile its beam up: here 100 missed ticks of two head-on beams
+     * collide like one tick, not like 100 beams from each side.
+     */
+    private static void chamberOneBeamPerSource(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(BlockPos.ZERO);
+        CollisionChamberBlockEntity chamber = new CollisionChamberBlockEntity(pos, ModBlocks.COLLISION_CHAMBER.get().defaultBlockState());
+        for (int tick = 0; tick < 100; tick++) {
+            chamber.receiveBeam(BeamKind.CONDENSED, 1_000L, new Vec3(-1, 0, 0), pos.east(5));
+            chamber.receiveBeam(BeamKind.CONDENSED, 1_000L, new Vec3(1, 0, 0), pos.west(5));
+        }
+        chamber.serverTick(helper.getLevel());
+        expect(helper, "condensed beams", chamber.menuValue(CollisionChamberBlockEntity.CONDENSED_BEAMS), 2);
+        expect(helper, "photons collided", chamber.menuValue(CollisionChamberBlockEntity.COLLIDED), 2_000);
+        helper.succeed();
+    }
 
     /**
      * Mirror redstone: angle = manual + signal x step. Dust connects only to an axis with a step; an edit sets the

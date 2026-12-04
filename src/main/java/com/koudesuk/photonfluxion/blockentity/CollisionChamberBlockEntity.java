@@ -1,6 +1,7 @@
 package com.koudesuk.photonfluxion.blockentity;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -20,6 +21,8 @@ import com.koudesuk.photonfluxion.registry.ModBlockEntities;
 import com.koudesuk.photonfluxion.registry.ModSounds;
 import com.koudesuk.photonfluxion.registry.ModTriggers;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -60,7 +63,12 @@ public class CollisionChamberBlockEntity extends MachineBlockEntity implements B
 
     private final EnergyBuffer energy = new EnergyBuffer(
             PhotonConfig.CHAMBER_ENERGY_CAPACITY::getAsInt, () -> 0, PhotonConfig.CHAMBER_MAX_ENERGY_OUTPUT::getAsInt, this::setChanged);
-    private List<Incoming> pending = new ArrayList<>();
+    /**
+     * The beams that reached the receiver since the last tick, one per source: an emitter fires once a tick, so a beam
+     * arriving again replaces itself. A chamber that is loaded but not ticking (beyond simulation distance, or next to a
+     * force-loaded chunk) therefore keeps one tick's worth, never a pile of every tick it missed.
+     */
+    private Long2ObjectMap<Incoming> pending = new Long2ObjectOpenHashMap<>();
     /** The condensed beams the last tick collided (read by the Photon Analyzer). */
     private List<Incoming> lastCondensed = List.of();
     private @Nullable BlockCapabilityCache<EnergyHandler, @Nullable Direction> connector;
@@ -89,13 +97,13 @@ public class CollisionChamberBlockEntity extends MachineBlockEntity implements B
 
     @Override
     public void receiveBeam(BeamKind kind, long flux, Vec3 direction, BlockPos source) {
-        pending.add(new Incoming(kind, flux, direction, source.asLong()));
+        pending.put(source.asLong(), new Incoming(kind, flux, direction, source.asLong()));
     }
 
     @Override
     public void serverTick(ServerLevel level) {
-        List<Incoming> beams = pending;
-        pending = new ArrayList<>();
+        Collection<Incoming> beams = pending.values();
+        pending = new Long2ObjectOpenHashMap<>();
         List<Incoming> condensed = beams.stream()
                 .filter(beam -> beam.kind() == BeamKind.CONDENSED)
                 .sorted(Comparator.comparingLong(Incoming::source))

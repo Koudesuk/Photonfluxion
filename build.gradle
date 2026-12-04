@@ -23,7 +23,18 @@ sourceSets.main.resources {
 
     // Exclude common development only resources from finalized outputs
     exclude("**/*.bbmodel") // BlockBench project files
-    exclude("src/generated/**/.cache") // datagen cache files
+    // datagen cache files; patterns are relative to each resource directory, so this is the top-level .cache folder
+    exclude(".cache", ".cache/**")
+}
+
+// MIT asks for its notice to travel with every copy: ship the license inside the jar.
+// The name is computed here, at configuration time: with the configuration cache the rename closure runs without
+// the project, so it must not look up project properties itself.
+tasks.named('jar', Jar).configure {
+    var licenseName = "LICENSE_${mod_id}"
+    from('LICENSE') {
+        rename { licenseName }
+    }
 }
 
 repositories {

@@ -241,7 +241,8 @@ public final class AnalyzerNetwork {
             List<BeamEmitterBlockEntity> live = full.keySet().stream()
                     .filter(emitter -> emitter.beamKind() == BeamKind.CONDENSED && emitter.emittedFlux() > 0)
                     .toList();
-            double[] cuts = BeamCrossings.cuts(level, live.stream().map(full::get).toList());
+            double[] cuts = BeamCrossings.cuts(level, live.stream().map(full::get).toList(),
+                    live.stream().map(BeamEmitterBlockEntity::owner).toList());
             Map<BeamEmitterBlockEntity, Double> cutOf = new HashMap<>();
             for (int i = 0; i < live.size(); i++) {
                 cutOf.put(live.get(i), cuts[i]);
