@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
+import com.koudesuk.photonfluxion.blockentity.LoadedChunks;
 import com.koudesuk.photonfluxion.config.PhotonConfig;
 import com.koudesuk.photonfluxion.registry.ModTags;
 
@@ -22,11 +23,17 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public final class BeamTracer {
     public static BeamPath trace(Level level, BlockPos source, Vec3 origin, Vec3 direction, double range) {
+        return trace(level, source, origin, direction, range, null);
+    }
+
+    /** The same, except that the beam goes on through chunks that are not loaded for as long as it did in {@code known}. */
+    public static BeamPath trace(Level level, BlockPos source, Vec3 origin, Vec3 direction, double range, @Nullable BeamPath known) {
         int maxReflections = PhotonConfig.BEAM_MAX_REFLECTIONS.getAsInt();
         List<Vec3> points = new ArrayList<>();
         List<BlockPos> mirrors = new ArrayList<>();
         points.add(origin);
 
+        LoadedChunks.Reader blocks = new LoadedChunks.Reader(level);
         Vec3 from = origin;
         Vec3 dir = direction.normalize();
         BlockPos skip = source;
@@ -34,7 +41,7 @@ public final class BeamTracer {
 
         while (true) {
             BeamRay ray = new BeamRay(from, from.add(dir.scale(remaining)), dir);
-            Probe probe = new Probe(level, ray, skip);
+            Probe probe = new Probe(level, blocks, ray, skip, known, mirrors.size());
             BeamHit hit = BlockGetter.traverseBlocks(ray.from(), ray.to(), probe, Probe::visit, p -> null);
             if (hit == null) {
                 points.add(ray.to());
@@ -77,19 +84,18 @@ public final class BeamTracer {
         return (long) Math.floor(flux * keep);
     }
 
-    private record Probe(Level level, BeamRay ray, BlockPos skip) {
+    private record Probe(Level level, LoadedChunks.Reader blocks, BeamRay ray, BlockPos skip, @Nullable BeamPath known, int leg) {
         @Nullable BeamHit visit(BlockPos cell) {
-            if (cell.equals(skip)) {
+            BlockState state = blocks.blockState(cell);
+            if (state != null && state.isAir() || cell.equals(skip)) {
                 return null;
             }
             BlockPos pos = cell.immutable();
-            if (!level.isLoaded(pos)) {
-                return BeamHit.unloaded(ray.entry(pos), pos);
-            }
-            BlockState state = level.getBlockState(pos);
-            if (state.isAir()) {
-                return null;
-            }
+            BeamHit hit = state != null ? look(pos, state) : BeamHit.unloaded(ray.entry(pos), pos);
+            return hit != null && hit.type() == BeamHit.Type.UNLOADED && known != null ? known.recall(leg, ray, pos) : hit;
+        }
+
+        private @Nullable BeamHit look(BlockPos pos, BlockState state) {
             if (state.getBlock() instanceof BeamInteractor interactor) {
                 return interactor.interact(level, pos, state, ray);
             }

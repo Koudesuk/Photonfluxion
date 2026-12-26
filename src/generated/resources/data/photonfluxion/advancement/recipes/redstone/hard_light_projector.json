@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_photon_liquefier": {
+      "conditions": {
+        "items": [
+          {
+            "items": "photonfluxion:photon_liquefier"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "photonfluxion:hard_light_projector"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_photon_liquefier"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "photonfluxion:hard_light_projector"
+    ]
+  }
+}

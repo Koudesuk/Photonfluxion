@@ -2,6 +2,7 @@ package com.koudesuk.photonfluxion.registry;
 
 import com.koudesuk.photonfluxion.Photonfluxion;
 import com.koudesuk.photonfluxion.advancement.ChamberGenerationTrigger;
+import com.koudesuk.photonfluxion.advancement.PhotonRideTrigger;
 
 import net.minecraft.advancements.CriterionTrigger;
 import net.minecraft.advancements.criterion.PlayerTrigger;
@@ -21,6 +22,14 @@ public final class ModTriggers {
     /** {@code photonfluxion:activator_full_speed}: a Photon Activator owned by the player did a whole operation at full speed. */
     public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> ACTIVATOR_FULL_SPEED =
             TRIGGERS.register("activator_full_speed", PlayerTrigger::new);
+    /** {@code photonfluxion:road_projected}: a Hard Light Projector owned by the player is running. */
+    public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> ROAD_PROJECTED =
+            TRIGGERS.register("road_projected", PlayerTrigger::new);
+    /** {@code photonfluxion:entangled_both_ways}: an Entangled Mirror owned by the player takes in and sends out light at once. */
+    public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> ENTANGLED_BOTH_WAYS =
+            TRIGGERS.register("entangled_both_ways", PlayerTrigger::new);
+    public static final DeferredHolder<CriterionTrigger<?>, PhotonRideTrigger> PHOTON_RIDE =
+            TRIGGERS.register("photon_ride", PhotonRideTrigger::new);
 
     private ModTriggers() {}
 }

@@ -24,10 +24,12 @@ import net.minecraft.world.level.Level;
 /**
  * Photon beams are invisible; while this is held the server streams nearby beam paths to the holder.
  * <p>
- * Unbound: use on a Mirror binds it (the detector glints); use on another machine prints its diagnostics;
- * sneak-use on a Condenser or Mirror aims it along the line of sight.<br>
- * Bound: use on a block picks the beam source, sneak-use picks the target and aims the mirror (and a Condenser
- * source); sneak-use in the air clears the binding.
+ * Unbound: use on a machine prints its diagnostics. Sneak-use on a machine that turns binds it (the detector glints), and use
+ * on any block then points it there; when several beams hit a bound Mirror, use on the source of one of them comes first.<br>
+ * A Mirror can also be bound with a plain use: then use picks the beam source, sneak-use the target, and a source that can
+ * turn is turned as well.
+ * <p>
+ * Aiming clears the binding. When it is refused the binding stays; sneak-use in the air clears it.
  */
 public class PhotonDetectorItem extends Item {
     public PhotonDetectorItem(Properties properties) {
@@ -41,7 +43,7 @@ public class PhotonDetectorItem extends Item {
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        return stack.has(ModDataComponents.MIRROR_LINK) || super.isFoil(stack);
+        return stack.has(ModDataComponents.DETECTOR_LINK) || super.isFoil(stack);
     }
 
     @Override
@@ -52,58 +54,83 @@ public class PhotonDetectorItem extends Item {
             return InteractionResult.PASS;
         }
         ItemStack stack = context.getItemInHand();
-        MirrorLink link = stack.get(ModDataComponents.MIRROR_LINK);
-        if (link != null) {
-            if (!level.isClientSide()) {
-                useBound(level, player, stack, link, context.getClickedPos());
-            }
-            return InteractionResult.SUCCESS;
-        }
+        DetectorLink link = stack.get(ModDataComponents.DETECTOR_LINK);
         MachineBlockEntity machine = MachineBlockEntity.at(level, context.getClickedPos());
-        if (machine == null) {
+        if (link == null && machine == null) {
             return InteractionResult.PASS;
         }
-        if (!level.isClientSide()) {
-            if (player.isSecondaryUseActive() && machine instanceof Aimable aimable) {
-                aimable.aimAlong(player.getLookAngle());
-                player.sendOverlayMessage(Component.translatable("photonfluxion.message.aimed", machine.getDisplayName()));
-            } else if (machine instanceof MirrorBlockEntity mirror) {
-                stack.set(ModDataComponents.MIRROR_LINK, MirrorLink.of(GlobalPos.of(level.dimension(), mirror.getBlockPos())));
-                player.sendOverlayMessage(Component.translatable("photonfluxion.detector.bound", mirror.getBlockPos().toShortString()));
-            } else {
-                player.sendSystemMessage(machine.getDisplayName().copy().withStyle(ChatFormatting.AQUA));
-                machine.diagnostics().forEach(player::sendSystemMessage);
-            }
+        if (level.isClientSide()) {
+            return InteractionResult.SUCCESS;
+        }
+        // the last step for a Mirror with a source is a sneak-use too; everywhere else it binds
+        boolean binds = player.isSecondaryUseActive() && machine instanceof Aimable && (link == null || link.direct());
+        if (binds || link == null && machine instanceof MirrorBlockEntity) {
+            stack.set(ModDataComponents.DETECTOR_LINK, DetectorLink.of(GlobalPos.of(level.dimension(), machine.getBlockPos()), binds));
+            player.sendOverlayMessage(bound(level, machine, binds));
+        } else if (link != null) {
+            useBound(level, player, stack, link, BeamAimer.Target.of(context));
+        } else {
+            player.sendSystemMessage(machine.getDisplayName().copy().withStyle(ChatFormatting.AQUA));
+            machine.diagnostics().forEach(player::sendSystemMessage);
         }
         return InteractionResult.SUCCESS;
     }
 
-    private static void useBound(Level level, Player player, ItemStack stack, MirrorLink link, BlockPos clicked) {
-        if (!link.mirror().dimension().equals(level.dimension())) {
+    /** Says what comes next. */
+    private static Component bound(Level level, MachineBlockEntity machine, boolean direct) {
+        if (!direct) {
+            return Component.translatable("photonfluxion.detector.bound", machine.getBlockPos().toShortString());
+        }
+        int beams = machine instanceof MirrorBlockEntity mirror ? BeamAimer.arriving(level, mirror).size() : 0;
+        return beams > 1 ? Component.translatable("photonfluxion.detector.bound_several", beams)
+                : Component.translatable("photonfluxion.detector.bound_direct", BeamAimer.name(level, machine.getBlockPos()));
+    }
+
+    private static void useBound(Level level, Player player, ItemStack stack, DetectorLink link, BeamAimer.Target target) {
+        BlockPos clicked = target.pos();
+        BlockPos pos = link.machine().pos();
+        if (!link.machine().dimension().equals(level.dimension())) {
             refuse(player, Component.translatable("photonfluxion.detector.error.other_dimension"));
             return;
         }
-        if (!(level.getBlockEntity(link.mirror().pos()) instanceof MirrorBlockEntity mirror)) {
-            stack.remove(ModDataComponents.MIRROR_LINK);
-            refuse(player, Component.translatable("photonfluxion.detector.error.mirror_missing"));
+        if (!(level.getBlockEntity(pos) instanceof Aimable machine) || !link.direct() && !(machine instanceof MirrorBlockEntity)) {
+            stack.remove(ModDataComponents.DETECTOR_LINK);
+            refuse(player, Component.translatable("photonfluxion.detector.error.machine_missing"));
             return;
         }
         try {
-            if (!player.isSecondaryUseActive()) {
-                if (clicked.equals(mirror.getBlockPos())) {
-                    throw new MirrorAimer.Refused("self");
+            if (picksSource(level, player, link, machine, clicked)) {
+                if (clicked.equals(pos)) {
+                    throw new BeamAimer.Refused("self");
                 }
-                MirrorAimer.checkSource(level, clicked);
-                stack.set(ModDataComponents.MIRROR_LINK, link.withSource(clicked));
-                player.sendOverlayMessage(Component.translatable("photonfluxion.detector.source_set", MirrorAimer.name(level, clicked)));
-            } else if (link.source().isEmpty()) {
-                throw new MirrorAimer.Refused("no_source");
-            } else {
-                player.sendOverlayMessage(MirrorAimer.aim(level, mirror, link.source().get(), clicked).copy().withStyle(ChatFormatting.AQUA));
+                BeamAimer.checkSource(level, clicked);
+                stack.set(ModDataComponents.DETECTOR_LINK, link.withSource(clicked));
+                player.sendOverlayMessage(Component.translatable(link.direct() ? "photonfluxion.detector.source_set_direct"
+                        : "photonfluxion.detector.source_set", BeamAimer.name(level, clicked)));
+                return;
             }
-        } catch (MirrorAimer.Refused refused) {
+            Component done = machine instanceof MirrorBlockEntity mirror && !link.direct() ? aimBetween(level, mirror, link, target)
+                    : BeamAimer.point(level, machine, link.source(), target);
+            stack.remove(ModDataComponents.DETECTOR_LINK);
+            player.sendOverlayMessage(done.copy().withStyle(ChatFormatting.AQUA));
+        } catch (BeamAimer.Refused refused) {
             refuse(player, refused.reason());
         }
+    }
+
+    /** Whether this use says where the beam comes from, and not where it is to go: no beam is to go back to its source. */
+    private static boolean picksSource(Level level, Player player, DetectorLink link, Aimable machine, BlockPos clicked) {
+        if (!link.direct()) {
+            return !player.isSecondaryUseActive();
+        }
+        return machine instanceof MirrorBlockEntity mirror && BeamAimer.arriving(level, mirror).containsKey(clicked);
+    }
+
+    private static Component aimBetween(Level level, MirrorBlockEntity mirror, DetectorLink link, BeamAimer.Target target) throws BeamAimer.Refused {
+        if (link.source().isEmpty()) {
+            throw new BeamAimer.Refused("no_source");
+        }
+        return BeamAimer.aim(level, mirror, link.source().get(), target);
     }
 
     private static void refuse(Player player, Component reason) {
@@ -114,11 +141,11 @@ public class PhotonDetectorItem extends Item {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!player.isSecondaryUseActive() || !stack.has(ModDataComponents.MIRROR_LINK)) {
+        if (!player.isSecondaryUseActive() || !stack.has(ModDataComponents.DETECTOR_LINK)) {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide()) {
-            stack.remove(ModDataComponents.MIRROR_LINK);
+            stack.remove(ModDataComponents.DETECTOR_LINK);
             player.sendOverlayMessage(Component.translatable("photonfluxion.detector.cleared"));
         }
         return InteractionResult.SUCCESS;
@@ -127,13 +154,15 @@ public class PhotonDetectorItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
         String key = "item.photonfluxion.photon_detector.tooltip.";
-        MirrorLink link = stack.get(ModDataComponents.MIRROR_LINK);
+        DetectorLink link = stack.get(ModDataComponents.DETECTOR_LINK);
         if (link != null) {
-            builder.accept(Component.translatable(key + "bound", link.mirror().pos().toShortString()).withStyle(ChatFormatting.AQUA));
-            builder.accept(link.source()
-                    .map(source -> Component.translatable(key + "source", source.toShortString()))
-                    .orElseGet(() -> Component.translatable(key + "source_none")).withStyle(ChatFormatting.AQUA));
-            builder.accept(Component.translatable(key + "bound_usage").withStyle(ChatFormatting.GRAY));
+            builder.accept(Component.translatable(key + "bound", link.machine().pos().toShortString()).withStyle(ChatFormatting.AQUA));
+            if (link.source().isPresent() || !link.direct()) {
+                builder.accept(link.source()
+                        .map(source -> Component.translatable(key + "source", source.toShortString()))
+                        .orElseGet(() -> Component.translatable(key + "source_none")).withStyle(ChatFormatting.AQUA));
+            }
+            builder.accept(Component.translatable(key + (link.direct() ? "direct_usage" : "bound_usage")).withStyle(ChatFormatting.GRAY));
             builder.accept(Component.translatable(key + "clear").withStyle(ChatFormatting.GRAY));
             return;
         }

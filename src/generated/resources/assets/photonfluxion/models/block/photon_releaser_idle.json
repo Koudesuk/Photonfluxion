@@ -1,0 +1,6 @@
+{
+  "parent": "photonfluxion:block/photon_releaser",
+  "textures": {
+    "1": "photonfluxion:block/photon_releaser/photon_releaser_operation_idle"
+  }
+}

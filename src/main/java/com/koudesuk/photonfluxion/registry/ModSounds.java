@@ -26,10 +26,23 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CHAMBER_BURST = register("block.collision_chamber.burst");
     /** Photon Condenser: running while it emits (a client loop). */
     public static final DeferredHolder<SoundEvent, SoundEvent> CONDENSER_RUNNING = register("block.photon_condenser.running");
+    /** Photon Liquefier: working, in either mode (a client loop). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> LIQUEFIER_RUNNING = register("block.photon_liquefier.running");
+    /** Hard Light Projector: running while it projects (a client loop). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROJECTOR_RUNNING = register("block.hard_light_projector.running");
+    /** Footsteps on a hard light road. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> HARD_LIGHT_STEP = register("block.hard_light.step");
+    /** Photon Rider: setting off (a client sound, {@code client.sound.RideSound}). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> RIDER_DEPART = register("block.photon_rider.depart");
+    /** Photon Rider: the light at the other platform has turned back into the rider. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> RIDER_ARRIVE = register("block.photon_rider.arrive");
     /** Two beams annihilating where they cross: a steady crackle (vanilla fire by default). */
     public static final DeferredHolder<SoundEvent, SoundEvent> BEAM_CROSSING = register("beam.crossing");
     /** The burst that hurts whatever stands where beams cross (vanilla extinguish by default). */
     public static final DeferredHolder<SoundEvent, SoundEvent> BEAM_CROSSING_BURST = register("beam.crossing_burst");
+
+    /** An ingot and a pearl have become a pair of entangled crystals there (vanilla amethyst by default). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CRYSTALS_ENTANGLED = register("beam.crystals_entangled");
 
     private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(Photonfluxion.id(name)));

@@ -1,0 +1,34 @@
+{
+  "parent": "photonfluxion:main/beam_me_up",
+  "criteria": {
+    "to_infinity": {
+      "conditions": {
+        "distance": {
+          "min": 10001
+        }
+      },
+      "trigger": "photonfluxion:photon_ride"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.photonfluxion.to_infinity.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "minecraft:firework_rocket"
+    },
+    "title": {
+      "translate": "advancements.photonfluxion.to_infinity.title"
+    }
+  },
+  "requirements": [
+    [
+      "to_infinity"
+    ]
+  ],
+  "rewards": {
+    "experience": 100
+  },
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_optical_glass": {
+      "conditions": {
+        "items": [
+          {
+            "items": "photonfluxion:optical_glass"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "photonfluxion:optical_shutter"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_optical_glass"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "photonfluxion:optical_shutter"
+    ]
+  }
+}

@@ -1,11 +1,8 @@
 package com.koudesuk.photonfluxion.blockentity;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
+import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 
@@ -15,6 +12,8 @@ import com.koudesuk.photonfluxion.machine.MachineStatus;
 import com.koudesuk.photonfluxion.menu.PhotonAnalyzerMenu;
 import com.koudesuk.photonfluxion.registry.ModBlockEntities;
 import com.koudesuk.photonfluxion.registry.ModDataComponents;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -37,15 +36,29 @@ import net.minecraft.world.level.storage.ValueOutput;
 public class PhotonAnalyzerBlockEntity extends MachineBlockEntity {
     public static final int STATUS = 0, LINKED = 1;
     private static final String LINK_KEY = "chamber";
+    private static final String SECTIONS_KEY = "sections";
+    /** Up to 1.0.3 there were no Entangled Mirrors: one list, all of it the chamber's own section. */
     private static final String MEMBERS_KEY = "members";
 
-    private @Nullable GlobalPos link;
     /**
      * Every machine that has been part of the linked chamber's system. The view keeps showing them even when their
      * beam no longer reaches the system (so a machine turned the wrong way can be picked and turned back); a machine
-     * is only forgotten when it is gone.
+     * is only forgotten when it is gone, or when the pair of Entangled Mirrors its section hangs on is parted.
+     *
+     * @param root     where the light of these machines comes in: the chamber, or the front of an Entangled Mirror
+     * @param exit     the other mirror of that pair, where it goes on; empty for the chamber
+     * @param machines all but the root itself
      */
-    private final Set<BlockPos> members = new LinkedHashSet<>();
+    public record Section(GlobalPos root, Optional<GlobalPos> exit, List<BlockPos> machines) {
+        private static final Codec<Section> CODEC = RecordCodecBuilder.create(i -> i.group(
+                GlobalPos.CODEC.fieldOf("root").forGetter(Section::root),
+                GlobalPos.CODEC.optionalFieldOf("exit").forGetter(Section::exit),
+                BlockPos.CODEC.listOf().fieldOf("machines").forGetter(Section::machines)).apply(i, Section::new));
+    }
+
+    private @Nullable GlobalPos link;
+    /** The chamber's first, then each behind the one it was found from. */
+    private List<Section> sections = List.of();
     /** FE/t of the chamber over the last stability window, a ring buffer. */
     private int[] samples = new int[0];
     private int sampleCount;
@@ -66,7 +79,7 @@ public class PhotonAnalyzerBlockEntity extends MachineBlockEntity {
 
     public void setLink(GlobalPos chamber) {
         if (!chamber.equals(link)) {
-            members.clear();
+            sections = List.of();
         }
         link = chamber;
         sampleCount = 0;
@@ -74,38 +87,23 @@ public class PhotonAnalyzerBlockEntity extends MachineBlockEntity {
         setChanged();
     }
 
-    public Set<BlockPos> members() {
-        return Collections.unmodifiableSet(members);
+    public List<Section> sections() {
+        return sections;
     }
 
-    /** Remembers the machines found in the system (up to the analyzer's machine limit). */
-    public void remember(Collection<BlockPos> machines) {
-        int limit = PhotonConfig.ANALYZER_MAX_MACHINES.getAsInt();
-        boolean changed = false;
-        for (BlockPos pos : machines) {
-            if (members.size() >= limit) {
-                break;
-            }
-            changed |= members.add(pos.immutable());
-        }
-        if (changed) {
-            setChanged();
-        }
-    }
-
-    /** Forgets machines that are gone. */
-    public void forget(Collection<BlockPos> gone) {
-        if (members.removeAll(gone)) {
+    public void remember(List<Section> found) {
+        if (!found.equals(sections)) {
+            sections = List.copyOf(found);
             setChanged();
         }
     }
 
     /** The linked chamber, when it is in this dimension, loaded and still there. */
     public @Nullable CollisionChamberBlockEntity chamber() {
-        if (link == null || level == null || !link.dimension().equals(level.dimension()) || !level.isLoaded(link.pos())) {
+        if (link == null || level == null || !link.dimension().equals(level.dimension())) {
             return null;
         }
-        return level.getBlockEntity(link.pos()) instanceof CollisionChamberBlockEntity chamber ? chamber : null;
+        return LoadedChunks.blockEntity(level, link.pos()) instanceof CollisionChamberBlockEntity chamber ? chamber : null;
     }
 
     @Override
@@ -239,14 +237,14 @@ public class PhotonAnalyzerBlockEntity extends MachineBlockEntity {
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         link = input.read(LINK_KEY, GlobalPos.CODEC).orElse(null);
-        members.clear();
-        input.read(MEMBERS_KEY, BlockPos.CODEC.listOf()).ifPresent(members::addAll);
+        sections = input.read(SECTIONS_KEY, Section.CODEC.listOf()).orElseGet(() -> link == null ? List.of()
+                : input.read(MEMBERS_KEY, BlockPos.CODEC.listOf()).map(members -> List.of(new Section(link, Optional.empty(), members))).orElse(List.of()));
     }
 
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         output.storeNullable(LINK_KEY, GlobalPos.CODEC, link);
-        output.store(MEMBERS_KEY, BlockPos.CODEC.listOf(), List.copyOf(members));
+        output.store(SECTIONS_KEY, Section.CODEC.listOf(), sections);
     }
 }

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "photonfluxion:block/photon_rider_idle"
+    },
+    "active=true": {
+      "model": "photonfluxion:block/photon_rider"
+    }
+  }
+}

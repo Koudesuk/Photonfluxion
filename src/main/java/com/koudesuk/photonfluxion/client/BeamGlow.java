@@ -26,6 +26,9 @@ public final class BeamGlow {
     public static final int WASTED = 0xFF5A5A;
     public static final int CUT_CORE = 0xFFFFFF;
     public static final int CUT_RAYS = 0xB98CFF;
+    /** Between a hard light road and Liquid Photon. */
+    public static final int ROAD_CORE = 0xFFFAD2;
+    public static final int ROAD_GLOW = 0xF7D22E;
 
     private static final int DISC_SIDES = 12;
     private static final Vec3 UP = new Vec3(0.0, 1.0, 0.0);
@@ -118,6 +121,11 @@ public final class BeamGlow {
         float core = active ? Mth.lerp(strength, 0.32F, 0.56F) : 0.2F;
         float glow = active ? Mth.lerp(strength, 0.08F, 0.2F) : 0.05F;
         return new Section(0.016F, 0.05F, color(WEAK_CORE, core), color(WEAK_GLOW, glow));
+    }
+
+    /** The way of a hard light road: brighter while the road is there. */
+    public static Section road(boolean laid) {
+        return new Section(0.03F, 0.12F, color(ROAD_CORE, laid ? 0.7F : 0.45F), color(ROAD_GLOW, laid ? 0.34F : 0.22F));
     }
 
     /** {@code rgb} with {@code alpha} 0..1. */
@@ -228,6 +236,30 @@ public final class BeamGlow {
         int core = condensed ? CONDENSED_CORE : WEAK_CORE;
         int glow = condensed ? CONDENSED_GLOW : WEAK_GLOW;
         disc(shape, radius, color(core, 0.6F * light), color(glow, 0.32F * light));
+    }
+
+    /** A ball of light around {@code at}: white in the middle, sky blue like a condensed beam to its rim. */
+    public static void ball(PoseStack.Pose pose, VertexConsumer buffer, Viewer viewer, Vec3 at, float radius, float light) {
+        Vec3 look = viewer.look(at);
+        if (look.lengthSqr() < 1.0E-8) {
+            return;
+        }
+        Vec3 e1 = across(look.normalize());
+        Shape shape = new Shape(pose, buffer, viewer, look, at, e1, look.cross(e1).normalize());
+        disc(shape, radius, color(CONDENSED_GLOW, light), color(CONDENSED_GLOW, 0.7F * light));
+        disc(shape, radius * 0.75F, color(0xFFFFFF, light), color(CONDENSED_CORE, 0.85F * light));
+    }
+
+    /** Where a hard light road ends: a glow like that of a beam that arrives, in the colour of the road. */
+    public static void roadEnd(PoseStack.Pose pose, VertexConsumer buffer, Viewer viewer, Vec3 at, Vec3 arriving, float light) {
+        Vec3 look = viewer.look(at);
+        if (look.lengthSqr() < 1.0E-8) {
+            return;
+        }
+        Vec3 e1 = across(look.normalize());
+        Vec3 center = at.subtract(arriving.scale(0.08));
+        disc(new Shape(pose, buffer, viewer, viewer.look(center), center, e1, look.cross(e1).normalize()), 0.16F,
+                color(ROAD_CORE, 0.8F * light), color(ROAD_GLOW, 0.45F * light));
     }
 
     private static void wasted(Shape shape, float size, float light) {

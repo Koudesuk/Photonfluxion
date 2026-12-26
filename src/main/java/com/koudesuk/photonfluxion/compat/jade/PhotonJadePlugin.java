@@ -1,7 +1,7 @@
 package com.koudesuk.photonfluxion.compat.jade;
 
-import com.koudesuk.photonfluxion.block.CollisionChamberPartBlock;
 import com.koudesuk.photonfluxion.block.MachineBlock;
+import com.koudesuk.photonfluxion.block.MultiblockPartBlock;
 
 import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaCommonRegistration;
@@ -17,12 +17,12 @@ public class PhotonJadePlugin implements IWailaPlugin {
     @Override
     public void register(IWailaCommonRegistration registration) {
         registration.registerBlockDataProvider(MachineInfoProvider.INSTANCE, MachineBlock.class);
-        registration.registerBlockDataProvider(MachineInfoProvider.INSTANCE, CollisionChamberPartBlock.class);
+        registration.registerBlockDataProvider(MachineInfoProvider.INSTANCE, MultiblockPartBlock.class);
     }
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(MachineInfoProvider.Client.INSTANCE, MachineBlock.class);
-        registration.registerBlockComponent(MachineInfoProvider.Client.INSTANCE, CollisionChamberPartBlock.class);
+        registration.registerBlockComponent(MachineInfoProvider.Client.INSTANCE, MultiblockPartBlock.class);
     }
 }

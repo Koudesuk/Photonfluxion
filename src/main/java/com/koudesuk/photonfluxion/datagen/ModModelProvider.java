@@ -2,12 +2,14 @@ package com.koudesuk.photonfluxion.datagen;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 
 import com.koudesuk.photonfluxion.Photonfluxion;
 import com.koudesuk.photonfluxion.block.MachineBlock;
 import com.koudesuk.photonfluxion.registry.ModBlocks;
+import com.koudesuk.photonfluxion.registry.ModFluids;
 import com.koudesuk.photonfluxion.registry.ModItems;
 
 import net.minecraft.client.data.models.BlockModelGenerators;
@@ -31,18 +33,25 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.client.model.generators.template.ExtendedModelTemplate;
 import net.neoforged.neoforge.client.model.generators.template.ExtendedModelTemplateBuilder;
+import net.neoforged.neoforge.client.model.item.DynamicFluidContainerModel;
 
 /**
  * Blockstates, item definitions and the derived models. The geometry itself is the hand-imported Blockbench
  * models under models/block; everything generated here only references or specialises them:
  * <ul>
- * <li>{@code *_idle}: child model swapping texture #1 (animated operation strip) for its static first frame,
+ * <li>{@code *_idle}: child model swapping texture #1 (animated operation strip) for its static counterpart,
  * used while the machine is not ACTIVE and by the machine items;</li>
- * <li>{@code item/collision_chamber}: the idle 3x3x3 model at one third of the default block display scale;</li>
- * <li>{@code block/collision_chamber_part}: particle-only model for the invisible filler cells.</li>
+ * <li>{@code block/entangled_mirror/*}: child models of the Mirror's parts with textures of their own;</li>
+ * <li>{@code item/collision_chamber}, {@code item/photon_rider}: the idle model, three blocks wide, at one third of the
+ * default block display scale;</li>
+ * <li>{@code block/collision_chamber_part}, {@code block/photon_rider_part}: particle-only models for the invisible filler
+ * cells;</li>
+ * <li>{@code block/liquid_photon}: particle-only too, the fluid itself is drawn from its fluid model;</li>
+ * <li>{@code block/hard_light}, {@code block/optical_shutter_particles}: the same, drawn by their block entity renderers.</li>
  * </ul>
  */
 public class ModModelProvider extends ModelProvider {
+    private static final TextureSlot BODY = TextureSlot.create("0");
     private static final TextureSlot OPERATION = TextureSlot.create("1");
     /** Steps of the ingot's activation on the Photon Activator's turntable (textures/item/photonium_activation). */
     private static final int ACTIVATION_STAGES = 16;
@@ -72,20 +81,17 @@ public class ModModelProvider extends ModelProvider {
 
         // mirror base is static; yaw and pitch parts are drawn by its block entity renderer.
         // FACING (the face the base sits on) uses vanilla's column rotations, mirrored by machine.Mount
-        Identifier mirrorBase = block("mirror/base");
-        Identifier mirrorPitch = block("mirror/pitch");
-        idle(blocks, mirrorPitch, "mirror");
-        blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(ModBlocks.MIRROR.get(), BlockModelGenerators.plainVariant(mirrorBase))
-                .with(BlockModelGenerators.ROTATIONS_COLUMN_WITH_FACING));
-        blocks.itemModelOutput.accept(ModItems.MIRROR.get(), ItemModelUtils.composite(
-                ItemModelUtils.plainModel(mirrorBase),
-                ItemModelUtils.plainModel(block("mirror/yaw")),
-                ItemModelUtils.plainModel(mirrorPitch)));
+        mirror(blocks, ModBlocks.MIRROR.get(), "mirror");
+        // the entangled mirror is the same model in other colours
+        for (String part : List.of("base", "yaw", "pitch")) {
+            recoloured(blocks, "mirror", "entangled_mirror", part, part.equals("pitch"));
+        }
+        mirror(blocks, ModBlocks.ENTANGLED_MIRROR.get(), "entangled_mirror");
 
         Identifier chamber = block("collision_chamber");
         Identifier chamberIdle = idle(blocks, chamber, "collision_chamber");
         animated(blocks, ModBlocks.COLLISION_CHAMBER.get(), chamber, chamberIdle, null);
-        Identifier chamberItem = chamberItemTemplate(chamberIdle).create(Photonfluxion.id("item/collision_chamber"), new TextureMapping(), items.modelOutput);
+        Identifier chamberItem = wideItemTemplate(chamberIdle).create(Photonfluxion.id("item/collision_chamber"), new TextureMapping(), items.modelOutput);
         items.itemModelOutput.accept(ModItems.COLLISION_CHAMBER.get(), ItemModelUtils.plainModel(chamberItem));
 
         // activator cabinet in the chunk mesh, turned by the horizontal facing like the collector; the turntable
@@ -103,11 +109,52 @@ public class ModModelProvider extends ModelProvider {
         animated(blocks, ModBlocks.PHOTON_ANALYZER.get(), analyzer, analyzerIdle, BlockModelGenerators.ROTATION_HORIZONTAL_FACING);
         blocks.registerSimpleItemModel(ModBlocks.PHOTON_ANALYZER.get(), analyzerIdle);
 
-        Identifier part = ExtendedModelTemplateBuilder.builder().requiredTextureSlot(TextureSlot.PARTICLE).build()
-                .create(block("collision_chamber_part"),
-                        new TextureMapping().put(TextureSlot.PARTICLE, texture("collision_chamber/collision_chamber")), blocks.modelOutput);
-        blocks.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(ModBlocks.COLLISION_CHAMBER_PART.get(), BlockModelGenerators.plainVariant(part)));
+        // liquefier: its front turned by the horizontal facing; releaser: its muzzle turned six ways like the condenser's nozzle
+        Identifier liquefier = block("photon_liquefier");
+        Identifier liquefierIdle = idle(blocks, liquefier, "photon_liquefier");
+        animated(blocks, ModBlocks.PHOTON_LIQUEFIER.get(), liquefier, liquefierIdle, BlockModelGenerators.ROTATION_HORIZONTAL_FACING);
+        blocks.registerSimpleItemModel(ModBlocks.PHOTON_LIQUEFIER.get(), liquefierIdle);
+        Identifier releaser = block("photon_releaser");
+        Identifier releaserIdle = idle(blocks, releaser, "photon_releaser");
+        animated(blocks, ModBlocks.PHOTON_RELEASER.get(), releaser, releaserIdle, BlockModelGenerators.ROTATION_FACING);
+        blocks.registerSimpleItemModel(ModBlocks.PHOTON_RELEASER.get(), releaserIdle);
 
+        // shutter: turned any way at all, so its block entity renderer draws it, open or closed (idle)
+        blocks.registerSimpleItemModel(ModBlocks.OPTICAL_SHUTTER.get(), idle(blocks, block("optical_shutter"), "optical_shutter"));
+        particleOnly(blocks, ModBlocks.OPTICAL_SHUTTER.get(), "optical_shutter_particles", texture("optical_shutter/optical_shutter"));
+
+        // projector: its lens, where the beam leaves, turned by the horizontal facing
+        Identifier projector = block("hard_light_projector");
+        Identifier projectorIdle = idle(blocks, projector, "hard_light_projector");
+        animated(blocks, ModBlocks.HARD_LIGHT_PROJECTOR.get(), projector, projectorIdle, BlockModelGenerators.ROTATION_HORIZONTAL_FACING);
+        blocks.registerSimpleItemModel(ModBlocks.HARD_LIGHT_PROJECTOR.get(), projectorIdle);
+
+        // rider platform: the middle cell draws all nine
+        Identifier rider = block("photon_rider");
+        Identifier riderIdle = idle(blocks, rider, "photon_rider");
+        animated(blocks, ModBlocks.PHOTON_RIDER.get(), rider, riderIdle, null);
+        Identifier riderItem = wideItemTemplate(riderIdle).create(Photonfluxion.id("item/photon_rider"), new TextureMapping(), items.modelOutput);
+        items.itemModelOutput.accept(ModItems.PHOTON_RIDER.get(), ItemModelUtils.plainModel(riderItem));
+
+        // its controller: a terminal like the analyzer
+        Identifier riderController = block("photon_rider_controller");
+        Identifier riderControllerIdle = idle(blocks, riderController, "photon_rider_controller");
+        animated(blocks, ModBlocks.RIDER_CONTROLLER.get(), riderController, riderControllerIdle, BlockModelGenerators.ROTATION_HORIZONTAL_FACING);
+        blocks.registerSimpleItemModel(ModBlocks.RIDER_CONTROLLER.get(), riderControllerIdle);
+
+        particleOnly(blocks, ModBlocks.COLLISION_CHAMBER_PART.get(), "collision_chamber_part", texture("collision_chamber/collision_chamber"));
+        particleOnly(blocks, ModBlocks.PHOTON_RIDER_PART.get(), "photon_rider_part", texture("photon_rider/photon_rider"));
+        particleOnly(blocks, ModBlocks.HARD_LIGHT.get(), "hard_light", texture("hard_light/hard_light"));
+        particleOnly(blocks, ModBlocks.LIQUID_PHOTON.get(), "liquid_photon", texture("liquid_photon/liquid_photon_still"));
+        // vanilla's bucket with the fluid's own texture behind NeoForge's mask
+        items.itemModelOutput.accept(ModItems.LIQUID_PHOTON_BUCKET.get(), new DynamicFluidContainerModel.Unbaked(
+                new DynamicFluidContainerModel.Textures(Optional.empty(),
+                        Optional.of(new Material(Identifier.withDefaultNamespace("item/bucket"))),
+                        Optional.of(new Material(Identifier.fromNamespaceAndPath("neoforge", "item/mask/bucket_fluid"))),
+                        Optional.empty()),
+                ModFluids.LIQUID_PHOTON.get(), false, true, true));
+
+        items.generateFlatItem(ModItems.ENTANGLED_PHOTON_CRYSTAL.get(), ModelTemplates.FLAT_ITEM);
         items.generateFlatItem(ModItems.PHOTON_DETECTOR.get(), ModelTemplates.FLAT_ITEM);
         items.generateFlatItem(ModItems.WRENCH.get(), ModelTemplates.FLAT_HANDHELD_ITEM);
         items.generateFlatItem(ModItems.GUIDE_BOOK.get(), ModelTemplates.FLAT_ITEM);
@@ -147,6 +194,32 @@ public class ModModelProvider extends ModelProvider {
                 ItemModelUtils.plainModel(items.createFlatItemModel(inactive, ModelTemplates.FLAT_ITEM)), stages));
     }
 
+    /** The parts {@code base}, {@code yaw} and {@code pitch} of a mirror: only the base is in the chunk mesh, the item shows all. */
+    private static void mirror(BlockModelGenerators blocks, Block block, String machine) {
+        Identifier base = block(machine + "/base");
+        Identifier pitch = block(machine + "/pitch");
+        idle(blocks, pitch, machine);
+        blocks.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, BlockModelGenerators.plainVariant(base))
+                .with(BlockModelGenerators.ROTATIONS_COLUMN_WITH_FACING));
+        blocks.itemModelOutput.accept(block.asItem(), ItemModelUtils.composite(
+                ItemModelUtils.plainModel(base),
+                ItemModelUtils.plainModel(block(machine + "/yaw")),
+                ItemModelUtils.plainModel(pitch)));
+    }
+
+    /** One part of {@code machine} with the geometry of the same part of {@code like} and textures of its own. */
+    private static void recoloured(BlockModelGenerators blocks, String like, String machine, String part, boolean operates) {
+        Material body = texture(machine + "/" + machine);
+        ExtendedModelTemplateBuilder template = ExtendedModelTemplateBuilder.builder().parent(block(like + "/" + part))
+                .requiredTextureSlot(TextureSlot.PARTICLE).requiredTextureSlot(BODY);
+        TextureMapping textures = new TextureMapping().put(TextureSlot.PARTICLE, body).put(BODY, body);
+        if (operates) {
+            template.requiredTextureSlot(OPERATION);
+            textures.put(OPERATION, texture(machine + "/" + machine + "_operation"));
+        }
+        template.build().create(block(machine + "/" + part), textures, blocks.modelOutput);
+    }
+
     /** ACTIVE picks the animated or idle model; {@code rotations} (null = none) turns it by the facing. */
     private static void animated(BlockModelGenerators blocks, Block block, Identifier active, Identifier idle,
             @Nullable PropertyDispatch<VariantMutator> rotations) {
@@ -155,15 +228,22 @@ public class ModModelProvider extends ModelProvider {
         blocks.blockStateOutput.accept(rotations == null ? dispatch : dispatch.with(rotations));
     }
 
-    /** {@code <model>_idle}: same geometry, operation texture replaced by its static first frame. */
+    /** A block that draws nothing itself: its model only names the texture of its break particles. */
+    private static void particleOnly(BlockModelGenerators blocks, Block block, String name, Material particle) {
+        Identifier model = ExtendedModelTemplateBuilder.builder().requiredTextureSlot(TextureSlot.PARTICLE).build()
+                .create(block(name), new TextureMapping().put(TextureSlot.PARTICLE, particle), blocks.modelOutput);
+        blocks.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, BlockModelGenerators.plainVariant(model)));
+    }
+
+    /** {@code <model>_idle}: same geometry, operation texture replaced by its static counterpart. */
     private static Identifier idle(BlockModelGenerators blocks, Identifier model, String machine) {
         ExtendedModelTemplate template = ExtendedModelTemplateBuilder.builder().parent(model).requiredTextureSlot(OPERATION).build();
         return template.create(model.withSuffix("_idle"),
                 new TextureMapping().put(OPERATION, texture(machine + "/" + machine + "_operation_idle")), blocks.modelOutput);
     }
 
-    /** Default block display transforms scaled by 1/3, since the chamber model spans 3x3x3 blocks. */
-    private static ExtendedModelTemplate chamberItemTemplate(Identifier parent) {
+    /** Default block display transforms scaled by 1/3, for the models that are three blocks wide (chamber and rider platform). */
+    private static ExtendedModelTemplate wideItemTemplate(Identifier parent) {
         float third = 1.0F / 3.0F;
         return ExtendedModelTemplateBuilder.builder()
                 .parent(parent)

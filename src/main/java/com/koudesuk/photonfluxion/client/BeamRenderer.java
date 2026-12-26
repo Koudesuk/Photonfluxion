@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.koudesuk.photonfluxion.Photonfluxion;
 import com.koudesuk.photonfluxion.network.BeamSnapshotPayload;
+import com.koudesuk.photonfluxion.network.BeamSnapshotPayload.Kind;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -21,7 +22,8 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
  * Draws the beams a Photon Detector shows. Condensed beams are a near-white core in a sky blue glow with pulses
  * running along them; weak beams are a faint core with white-yellow sparks drifting along it like specks in a stream.
  * Stronger beams glow brighter and carry more sparks. Each path ends in a marker for how it ends (see
- * {@link BeamGlow#marker}).
+ * {@link BeamGlow#marker}). The way of a hard light road looks like a condensed beam in the colour of the road; its pulses
+ * tell which way it goes before there is any road.
  * <p>
  * Nothing here keeps state between frames: a pulse or spark is worked out from the time and a hash of its beam, so the
  * picture stays the same when a new snapshot arrives. Data is copied into the level render state during extraction
@@ -32,8 +34,9 @@ public final class BeamRenderer {
 
     private static final ContextKey<Frame> BEAMS = new ContextKey<>(Photonfluxion.id("beams"));
 
-    private static final double PULSE_SPEED = 8.0;
-    private static final double PULSE_SPACING = 4.0;
+    /** Pulses of a condensed beam and waves of a hard light road: blocks per second, and blocks from one to the next. */
+    public static final double PULSE_SPEED = 8.0;
+    public static final double PULSE_SPACING = 4.0;
     /** A pulse's brightness by distance from its head (+ = ahead of it): a sharp front and a long fading tail. */
     private static final double[] PULSE_AT = {-1.8, -1.0, -0.4, 0.0, 0.25};
     private static final double[] PULSE_LIGHT = {0.0, 0.15, 0.45, 1.0, 0.0};
@@ -51,6 +54,8 @@ public final class BeamRenderer {
      */
     private static final double SPARK_PIECE = 0.5;
     private static final float GUIDE_LIGHT = 0.35F;
+    /** Pulses on the way of a road that is not there. */
+    private static final float ROAD_GUIDE_PULSE = 0.6F;
 
     public static void extract(ExtractLevelRenderStateEvent event) {
         List<BeamSnapshotPayload.Beam> beams = ClientBeamCache.visible();
@@ -83,9 +88,15 @@ public final class BeamRenderer {
         }
         long seed = BeamGlow.seed(points.getFirst());
         float strength = beam.strength() / (float) BeamSnapshotPayload.FULL_STRENGTH;
-        BeamGlow.Section rest = BeamGlow.beam(beam.condensed(), strength, beam.active());
-        float pulse = beam.condensed() && beam.active() ? Mth.lerp(strength, 0.4F, 1.0F) : 0.0F;
-        boolean sparkling = !beam.condensed() && beam.active();
+        boolean road = beam.kind() == Kind.ROAD;
+        boolean condensed = beam.kind() == Kind.CONDENSED;
+        BeamGlow.Section rest = road ? BeamGlow.road(beam.active()) : BeamGlow.beam(condensed, strength, beam.active());
+        float pulse = switch (beam.kind()) {
+            case WEAK -> 0.0F;
+            case CONDENSED -> beam.active() ? Mth.lerp(strength, 0.4F, 1.0F) : 0.0F;
+            case ROAD -> beam.active() ? 1.0F : ROAD_GUIDE_PULSE;
+        };
+        boolean sparkling = beam.kind() == Kind.WEAK && beam.active();
         double head = BeamGlow.unit(seed) * PULSE_SPACING + time * PULSE_SPEED;
 
         double walked = 0.0;
@@ -106,9 +117,12 @@ public final class BeamRenderer {
             }
             walked += length;
         }
-        if (arriving.lengthSqr() > 0.0) {
-            BeamGlow.marker(pose, buffer, BeamGlow.CAMERA, beam.end(), beam.condensed(), points.getLast().subtract(camera), arriving,
-                    time, 1.0F, beam.active() ? 1.0F : GUIDE_LIGHT);
+        Vec3 end = points.getLast().subtract(camera);
+        if (road) {
+            BeamGlow.roadEnd(pose, buffer, BeamGlow.CAMERA, end, arriving, beam.active() ? 1.0F : ROAD_GUIDE_PULSE);
+        } else if (arriving.lengthSqr() > 0.0) {
+            BeamGlow.marker(pose, buffer, BeamGlow.CAMERA, beam.end(), condensed, end, arriving, time, 1.0F,
+                    beam.active() ? 1.0F : GUIDE_LIGHT);
         }
         return sparks;
     }
@@ -159,7 +173,7 @@ public final class BeamRenderer {
     }
 
     /** How much pulse light lies {@code along} blocks down the path: 0..1 (pulses are further apart than they are long). */
-    private static float pulseLight(double along, double head) {
+    public static float pulseLight(double along, double head) {
         // how far ahead of the last pulse head this point is; the next head is one spacing further on
         double ahead = (along - head) % PULSE_SPACING;
         if (ahead < 0.0) {

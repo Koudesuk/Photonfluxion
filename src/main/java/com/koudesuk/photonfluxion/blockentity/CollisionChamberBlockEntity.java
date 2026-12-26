@@ -1,10 +1,8 @@
 package com.koudesuk.photonfluxion.blockentity;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
-import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 
@@ -30,7 +28,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -62,13 +59,13 @@ public class CollisionChamberBlockEntity extends MachineBlockEntity implements B
     public record BeamShare(BlockPos source, long flux, double collided) {}
 
     private final EnergyBuffer energy = new EnergyBuffer(
-            PhotonConfig.CHAMBER_ENERGY_CAPACITY::getAsInt, () -> 0, PhotonConfig.CHAMBER_MAX_ENERGY_OUTPUT::getAsInt, this::setChanged);
+            PhotonConfig.CHAMBER_ENERGY_CAPACITY::getAsInt, () -> 0, PhotonConfig.CHAMBER_MAX_ENERGY_OUTPUT::getAsInt, this::touch);
     /**
      * The beams that reached the receiver since the last tick, one per source: an emitter fires once a tick, so a beam
      * arriving again replaces itself. A chamber that is loaded but not ticking (beyond simulation distance, or next to a
      * force-loaded chunk) therefore keeps one tick's worth, never a pile of every tick it missed.
      */
-    private Long2ObjectMap<Incoming> pending = new Long2ObjectOpenHashMap<>();
+    private final Long2ObjectMap<Incoming> pending = new Long2ObjectOpenHashMap<>();
     /** The condensed beams the last tick collided (read by the Photon Analyzer). */
     private List<Incoming> lastCondensed = List.of();
     private @Nullable BlockCapabilityCache<EnergyHandler, @Nullable Direction> connector;
@@ -102,9 +99,9 @@ public class CollisionChamberBlockEntity extends MachineBlockEntity implements B
 
     @Override
     public void serverTick(ServerLevel level) {
-        Collection<Incoming> beams = pending.values();
-        pending = new Long2ObjectOpenHashMap<>();
-        List<Incoming> condensed = beams.stream()
+        List<Incoming> beams = List.copyOf(pending.values());
+        pending.clear();
+        List<Incoming> condensed = beams.isEmpty() ? List.of() : beams.stream()
                 .filter(beam -> beam.kind() == BeamKind.CONDENSED)
                 .sorted(Comparator.comparingLong(Incoming::source))
                 .limit(beamLimit())
@@ -163,10 +160,8 @@ public class CollisionChamberBlockEntity extends MachineBlockEntity implements B
 
     /** Feeds the owner's generation advancements (photonfluxion:chamber_generation); the owner must be online. */
     private void reportGeneration(ServerLevel level) {
-        UUID owner = owner();
-        ServerPlayer player = generated > 0 && owner != null ? level.getServer().getPlayerList().getPlayer(owner) : null;
-        if (player != null) {
-            ModTriggers.CHAMBER_GENERATION.get().trigger(player, generated);
+        if (generated > 0) {
+            credit(level, player -> ModTriggers.CHAMBER_GENERATION.get().trigger(player, generated));
         }
     }
 

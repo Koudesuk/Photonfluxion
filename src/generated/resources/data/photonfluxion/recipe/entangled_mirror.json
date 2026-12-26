@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "A": "#c:gems/amethyst",
+    "D": "#c:gems/diamond",
+    "E": "#c:ender_pearls",
+    "M": "photonfluxion:mirror",
+    "O": "photonfluxion:optical_glass",
+    "P": "#c:ingots/photonium"
+  },
+  "pattern": [
+    "AEA",
+    "OMO",
+    "PDP"
+  ],
+  "result": {
+    "id": "photonfluxion:entangled_mirror"
+  }
+}

@@ -12,7 +12,6 @@ import com.koudesuk.photonfluxion.registry.ModBlocks;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -51,6 +50,8 @@ public final class ChamberStructure {
     private static final int[][] CHASSIS_TIERS = {
             {-16, -14, 24, 18}, {-14, -11, 22, 16}, {-11, -10, 23, 17}, {-10, -8, 19, 14}, {-8, -7, 13, 9}};
     private static final VoxelShape CHASSIS = chassis();
+    /** The box around it, with some room for the tolerance of {@link VoxelShape#clip}. */
+    private static final AABB CHASSIS_BOUNDS = CHASSIS.bounds().inflate(1.0E-3);
 
     private static final VoxelShape[] OUTLINES = new VoxelShape[27];
     private static final VoxelShape[] COLLISIONS = new VoxelShape[27];
@@ -131,24 +132,17 @@ public final class ChamberStructure {
                 1 - state.getValue(CollisionChamberPartBlock.PZ));
     }
 
-    /** Parts resolve to their controller, anything else to itself. */
-    public static BlockPos resolve(BlockGetter level, BlockPos pos) {
-        BlockState state = level.getBlockState(pos);
-        return state.getBlock() instanceof CollisionChamberPartBlock ? controllerOf(pos, state) : pos;
-    }
-
     public static Iterable<BlockPos> cells(BlockPos controller) {
         return BlockPos.betweenClosed(controller.offset(-1, -1, -1), controller.offset(1, 1, 1));
     }
 
+    /** The whole 3x3x3 cube. */
+    public static AABB room(BlockPos controller) {
+        return new AABB(controller).inflate(1.0);
+    }
+
     public static boolean canPlace(BlockPlaceContext context, BlockPos controller) {
-        Level level = context.getLevel();
-        for (BlockPos cell : cells(controller)) {
-            if (!level.isInWorldBounds(cell) || !level.getBlockState(cell).canBeReplaced(context)) {
-                return false;
-            }
-        }
-        return level.isUnobstructed(null, Shapes.create(new AABB(controller).inflate(1.0)));
+        return MultiblockPartBlock.canPlace(context, cells(controller), room(controller));
     }
 
     public static void placeParts(Level level, BlockPos controller) {
@@ -163,27 +157,23 @@ public final class ChamberStructure {
         }
     }
 
-    /** Removes the parts belonging to {@code controller} without drops (the controller drops the item). */
-    public static void removeParts(Level level, BlockPos controller) {
-        for (BlockPos cell : cells(controller)) {
-            BlockState state = level.getBlockState(cell);
-            if (state.getBlock() instanceof CollisionChamberPartBlock && controllerOf(cell, state).equals(controller)) {
-                level.removeBlock(cell, false);
-            }
-        }
-    }
-
     /**
      * A beam is received where it first meets the receiver's faces and blocked where it first meets the chassis,
      * whichever comes first, from any angle; when it misses both it passes through the open space of the cube.
      */
     public static @Nullable BeamHit interact(BlockPos controller, BlockPos cell, BeamRay ray) {
         double received = enterReceiver(ray.from(), ray.dir(), Vec3.atLowerCornerOf(controller).add(RECEIVER_OFFSET));
-        BlockHitResult chassis = CHASSIS.clip(ray.from(), ray.to(), controller);
+        BlockHitResult chassis = clipChassis(controller, ray);
         if (chassis != null && (received < 0.0 || ray.from().distanceTo(chassis.getLocation()) < received)) {
             return BeamHit.block(chassis.getLocation(), cell);
         }
         return received >= 0.0 && received <= ray.length() ? BeamHit.receive(ray.at(received), controller) : null;
+    }
+
+    /** Most beams come in level with the receiver, well above the chassis: those need no look at all its boxes. */
+    private static @Nullable BlockHitResult clipChassis(BlockPos controller, BeamRay ray) {
+        boolean near = new AABB(ray.from(), ray.to()).intersects(CHASSIS_BOUNDS.move(controller));
+        return near ? CHASSIS.clip(ray.from(), ray.to(), controller) : null;
     }
 
     /**

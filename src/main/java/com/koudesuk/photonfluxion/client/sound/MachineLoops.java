@@ -12,8 +12,10 @@ import org.jspecify.annotations.Nullable;
 import com.koudesuk.photonfluxion.block.ChamberStructure;
 import com.koudesuk.photonfluxion.block.MachineBlock;
 import com.koudesuk.photonfluxion.blockentity.CollisionChamberBlockEntity;
+import com.koudesuk.photonfluxion.blockentity.HardLightProjectorBlockEntity;
 import com.koudesuk.photonfluxion.blockentity.PhotonActivatorBlockEntity;
 import com.koudesuk.photonfluxion.blockentity.PhotonCondenserBlockEntity;
+import com.koudesuk.photonfluxion.blockentity.PhotonLiquefierBlockEntity;
 import com.koudesuk.photonfluxion.registry.ModSounds;
 
 import net.minecraft.client.Minecraft;
@@ -31,10 +33,10 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The running sounds of working machines, as seamless loops: a Collision Chamber hums while it generates, a Photon
- * Condenser runs while it emits, a Photon Activator's lasers hum while it works (their ACTIVE state). Only the nearest {@value #PER_KIND} of each kind within its
- * range play (the distance its sound fades out over, set in sounds.json), so a big array does not drown everything
- * else; each fades in and out instead of cutting, and rides out a short pause (an Activator waiting a moment for its
- * next ingredients) without a break.
+ * Condenser runs while it emits, a Photon Activator's lasers hum while it works, and so do a Photon Liquefier and a Hard
+ * Light Projector (their ACTIVE state). Only the nearest {@value #PER_KIND} of each kind within its range play (the distance
+ * its sound fades out over, set in sounds.json), so a big array does not drown everything else; each fades in and out
+ * instead of cutting, and rides out a short pause (an Activator waiting a moment for its next ingredients) without a break.
  */
 public final class MachineLoops {
     private static final int PER_KIND = 4;
@@ -45,12 +47,15 @@ public final class MachineLoops {
     /**
      * What loops for a kind of machine, how loud and how far it is heard. Kept far below everything else (a steady drone
      * soon wears on the ear and masks the other sounds): the chamber at about -34.5 dB RMS over 16 blocks, the
-     * condenser at about -54.5 dB over 4, the activator at about -24 dB over 16 (as loud as its old one-shots).
+     * condenser at about -54.5 dB over 4, the activator at about -24 dB over 16 (as loud as its old one-shots). To the ear
+     * (A-weighted) the first two are about as loud; the liquefier and the projector are 6 dB louder than those, over 8 blocks.
      */
     private enum Kind {
         CHAMBER(ModSounds.CHAMBER_HUM, 0.057F, 16.0),
         CONDENSER(ModSounds.CONDENSER_RUNNING, 0.0099F, 4.0),
-        ACTIVATOR(ModSounds.ACTIVATOR_WORKING, 0.21F, 16.0);
+        ACTIVATOR(ModSounds.ACTIVATOR_WORKING, 0.21F, 16.0),
+        LIQUEFIER(ModSounds.LIQUEFIER_RUNNING, 0.018F, 8.0),
+        PROJECTOR(ModSounds.PROJECTOR_RUNNING, 0.011F, 8.0);
 
         final Supplier<SoundEvent> sound;
         final float volume;
@@ -139,6 +144,12 @@ public final class MachineLoops {
         }
         if (blockEntity instanceof PhotonActivatorBlockEntity) {
             return new Source(pos, Kind.ACTIVATOR, Vec3.atCenterOf(pos));
+        }
+        if (blockEntity instanceof PhotonLiquefierBlockEntity) {
+            return new Source(pos, Kind.LIQUEFIER, Vec3.atCenterOf(pos));
+        }
+        if (blockEntity instanceof HardLightProjectorBlockEntity) {
+            return new Source(pos, Kind.PROJECTOR, Vec3.atCenterOf(pos));
         }
         return null;
     }

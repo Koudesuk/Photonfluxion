@@ -69,7 +69,7 @@ public class CollisionChamberBlock extends MachineBlock<CollisionChamberBlockEnt
 
     @Override
     protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
-        ChamberStructure.removeParts(level, pos);
+        MultiblockPartBlock.removeParts(level, pos, ChamberStructure.cells(pos));
         super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
     }
 

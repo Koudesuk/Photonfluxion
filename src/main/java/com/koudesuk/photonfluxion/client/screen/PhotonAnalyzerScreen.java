@@ -1,14 +1,18 @@
 package com.koudesuk.photonfluxion.client.screen;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
 
 import com.koudesuk.photonfluxion.analyzer.MachineSettings;
 import com.koudesuk.photonfluxion.beam.BeamEnd;
+import com.koudesuk.photonfluxion.blockentity.EntangledMirrorBlockEntity;
 import com.koudesuk.photonfluxion.blockentity.PhotonCondenserBlockEntity;
 import com.koudesuk.photonfluxion.client.analyzer.AnalyzerScene;
 import com.koudesuk.photonfluxion.client.analyzer.AnalyzerView;
@@ -24,10 +28,13 @@ import com.koudesuk.photonfluxion.network.AnalyzerSnapshotPayload;
 import com.koudesuk.photonfluxion.network.AnalyzerSnapshotPayload.Beam;
 import com.koudesuk.photonfluxion.network.AnalyzerSnapshotPayload.Machine;
 import com.koudesuk.photonfluxion.network.AnalyzerSnapshotPayload.Summary;
+import com.koudesuk.photonfluxion.network.AnalyzerSnapshotPayload.Tab;
+import com.koudesuk.photonfluxion.network.AnalyzerTabPayload;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.PopupScreen;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -36,6 +43,8 @@ import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
@@ -51,14 +60,17 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * beam. A picked machine shows the rows of its own screen and every control its screen has (plus the wrench's turn).
  * Adjusting is a preview: the view shows the machine and its beams changed at once, the world only on Save. Leaving a
  * machine with unsaved changes (picking something else, Esc) asks first: save, discard or keep editing.
+ * <p>
+ * What stands behind an Entangled Mirror in another dimension, or far away, has a tab of its own ({@link AnalyzerTabs}) that
+ * works just like the chamber's and keeps its camera and its selection while another one is open.
  */
 public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAnalyzerMenu> {
     private static final int BACKGROUND = 0xFF1F2124;
-    private static final int VIEW_BACKGROUND = 0xFF26292D;
+    static final int VIEW_BACKGROUND = 0xFF26292D;
     private static final int PANEL_BACKGROUND = 0xFF2A2D31;
-    private static final int FRAME = 0xFF3C4147;
-    private static final int MUTED = 0xFF8D97A1;
-    private static final int WARNING = 0xFFFF7A7A;
+    static final int FRAME = 0xFF3C4147;
+    static final int MUTED = 0xFF8D97A1;
+    static final int WARNING = 0xFFFF7A7A;
     private static final int PREVIEW = 0xFFFFD36A;
 
     private static final int MARGIN = 6;
@@ -74,17 +86,14 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
     private record StepButton(Button button, int id, boolean yawAxis, float step) {}
 
     private final PhotonAnalyzerMenu menu;
-    private final AnalyzerScene scene = new AnalyzerScene();
-    private final AnalyzerView view = new AnalyzerView();
+    private final AnalyzerTabs strip = new AnalyzerTabs();
+    private final Map<GlobalPos, Sheet> sheets = new HashMap<>();
+    private List<Tab> tabs = List.of();
+    /** The root of the open tab; null until the first snapshot. */
+    private @Nullable GlobalPos open;
+    private Sheet sheet = new Sheet();
     private final List<StepButton> stepButtons = new ArrayList<>();
     private final List<Button> panelButtons = new ArrayList<>();
-    /** Unsaved settings of the selected machine (null: nothing changed). */
-    private @Nullable MachineSettings pending;
-    /** Saved: the view keeps the new settings until a snapshot shows them for real. */
-    private boolean awaitingSave;
-    private @Nullable BlockPos chamber;
-    private @Nullable BlockPos selectedMachine;
-    private @Nullable BlockPos selectedBeam;
     private @Nullable BlockPos hoveredMachine;
     private int hoveredBeam = -1;
     private int dragButton = -1;
@@ -102,6 +111,7 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
     private @Nullable Button saveButton;
     private @Nullable Button discardButton;
     private @Nullable Button sourceButton;
+    private @Nullable Button otherEndButton;
 
     public PhotonAnalyzerScreen(PhotonAnalyzerMenu menu, Inventory inventory, Component title) {
         super(title);
@@ -124,29 +134,126 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
         if (minecraft == null || minecraft.level == null) {
             return;
         }
-        scene.update(payload, minecraft.level.registryAccess());
-        if (awaitingSave && !payload.preview()) {
-            // the first snapshot after Save shows the machine as it now really is
-            awaitingSave = false;
-            scene.setPreview(null, null);
+        tabs = payload.tabs();
+        List<GlobalPos> roots = tabs.stream().map(Tab::root).toList();
+        sheets.keySet().retainAll(roots);
+        GlobalPos root = payload.tab().root();
+        if (open == null) {
+            open = root;
+            sheets.put(root, sheet);
+        } else if (!roots.contains(open)) {
+            // the tab is gone, unsaved changes and all: the server shows the chamber's own then
+            turnTo(root);
         }
-        boolean newChamber = !payload.chamber().equals(chamber);
-        chamber = payload.chamber();
-        if (newChamber) {
-            view.fit(scene.bounds(), scene.extent());
-        } else {
-            view.setExtent(scene.extent());
+        Sheet shown = sheets.computeIfAbsent(root, r -> new Sheet());
+        layout();
+        shown.accept(payload, minecraft.level.registryAccess());
+    }
+
+    /** One tab, as it was left: what it shows, how it is looked at and what is picked. */
+    private static final class Sheet {
+        private final AnalyzerScene scene = new AnalyzerScene();
+        private final AnalyzerView view = new AnalyzerView();
+        /** Whether the view was fitted to the machines; there may be none at first. */
+        private boolean framed;
+        private @Nullable BlockPos machine;
+        private @Nullable BlockPos beam;
+        /** Unsaved settings of the selected machine (null: nothing changed). */
+        private @Nullable MachineSettings pending;
+        /** Saved: the view keeps the new settings until a snapshot shows them for real. */
+        private boolean awaitingSave;
+
+        private void accept(AnalyzerSnapshotPayload payload, HolderLookup.Provider registries) {
+            scene.update(payload, registries);
+            if (awaitingSave && !payload.preview()) {
+                // the first snapshot after Save shows the machine as it now really is
+                awaitingSave = false;
+                scene.setPreview(null, null);
+            }
+            if (framed) {
+                view.setExtent(scene.extent());
+            } else {
+                view.fit(scene.bounds(), scene.extent());
+            }
+            framed = !scene.empty();
+            if (machine != null && scene.machine(machine) == null) {
+                // the machine is gone: nothing left to save
+                machine = null;
+                pending = null;
+                awaitingSave = false;
+                scene.setPreview(null, null);
+            }
+            if (beam != null && scene.beamIndex(beam) < 0) {
+                beam = null;
+            }
         }
-        if (selectedMachine != null && scene.machine(selectedMachine) == null) {
-            // the machine is gone: nothing left to save
-            selectedMachine = null;
-            pending = null;
-            awaitingSave = false;
-            scene.setPreview(null, null);
+    }
+
+    // ---- tabs -----------------------------------------------------------------------------------------------
+
+    /** Shows this tab as it was left, and lets the server know what to send. */
+    private void turnTo(GlobalPos root) {
+        open = root;
+        sheet = sheets.computeIfAbsent(root, r -> new Sheet());
+        dragButton = -1;
+        scroll = 0;
+        layout();
+        strip.reveal();
+        ClientPacketDistributor.sendToServer(new AnalyzerTabPayload(menu.containerId, root));
+    }
+
+    private int openIndex() {
+        for (int i = 0; i < tabs.size(); i++) {
+            if (tabs.get(i).root().equals(open)) {
+                return i;
+            }
         }
-        if (selectedBeam != null && scene.beamIndex(selectedBeam) < 0) {
-            selectedBeam = null;
+        return 0;
+    }
+
+    /** The open tab when it is a part of the system that is shown by itself, null for the chamber's own. */
+    private @Nullable Tab openPart() {
+        Tab tab = tabs.isEmpty() ? null : tabs.get(openIndex());
+        return tab == null || tab.exit() == null ? null : tab;
+    }
+
+    /** Where the other half of a pair of Entangled Mirrors is: the root of its tab, and its position. */
+    private record OtherEnd(GlobalPos tab, BlockPos machine) {}
+
+    /** The other half of the pair that the machine at {@code pos} in the open tab belongs to; null when no tab shows it. */
+    private @Nullable OtherEnd otherEnd(BlockPos pos) {
+        Machine machine = sheet.scene.machine(pos);
+        if (open == null || machine == null || machine.kind() != MachineKind.ENTANGLED_MIRROR.ordinal()) {
+            return null;
         }
+        GlobalPos here = GlobalPos.of(open.dimension(), pos);
+        for (Tab tab : tabs) {
+            if (here.equals(tab.exit())) {
+                return new OtherEnd(tab.root(), tab.root().pos());
+            }
+            if (here.equals(tab.root()) && tab.exit() != null && tab.parent() >= 0 && tab.parent() < tabs.size()) {
+                return new OtherEnd(tabs.get(tab.parent()).root(), tab.exit().pos());
+            }
+        }
+        BlockPos twin = new BlockPos(machine.value(EntangledMirrorBlockEntity.LINK_X), machine.value(EntangledMirrorBlockEntity.LINK_Y),
+                machine.value(EntangledMirrorBlockEntity.LINK_Z));
+        boolean sameView = machine.value(EntangledMirrorBlockEntity.LINK) == EntangledMirrorBlockEntity.LINK_HERE && sheet.scene.machine(twin) != null;
+        return sameView ? new OtherEnd(open, twin) : null;
+    }
+
+    /** From an Entangled Mirror to the other half of its pair, in whichever tab that is. */
+    private void selectOtherEnd() {
+        OtherEnd end = sheet.machine == null ? null : otherEnd(sheet.machine);
+        if (end == null) {
+            return;
+        }
+        whenSettled(() -> {
+            if (!end.tab().equals(open)) {
+                turnTo(end.tab());
+            }
+            sheet.machine = end.machine();
+            sheet.beam = null;
+        });
     }
 
     // ---- layout and widgets ---------------------------------------------------------------------------------
@@ -157,7 +264,7 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
         panelX = width - MARGIN - panelWidth;
         panelY = TOP;
         panelHeight = Math.max(20, height - TOP - BOTTOM);
-        view.setViewport(MARGIN, TOP, Math.max(20, panelX - 2 * MARGIN), panelHeight);
+        layout();
 
         stepButtons.clear();
         panelButtons.clear();
@@ -174,10 +281,23 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
         saveButton = panelButton(Component.translatable("photonfluxion.gui.analyzer.button.save"), this::save);
         discardButton = panelButton(Component.translatable("photonfluxion.gui.analyzer.button.discard"), this::discard);
         sourceButton = panelButton(Component.translatable("photonfluxion.gui.analyzer.button.source"), this::selectBeamSource);
+        otherEndButton = panelButton(Component.translatable("photonfluxion.gui.analyzer.button.other_end"), this::selectOtherEnd);
 
-        int resetWidth = Math.min(80, view.width());
+        int resetWidth = Math.min(80, sheet.view.width());
         addRenderableWidget(RoundedButton.create(Component.translatable("photonfluxion.gui.analyzer.button.reset_view"),
-                b -> view.fit(scene.bounds(), scene.extent()), view.x() + view.width() - resetWidth, 3, resetWidth, BUTTON_HEIGHT));
+                b -> sheet.view.fit(sheet.scene.bounds(), sheet.scene.extent()),
+                sheet.view.x() + sheet.view.width() - resetWidth, 3, resetWidth, BUTTON_HEIGHT));
+    }
+
+    /** The view takes the space the panel leaves, less the row of tabs once there is one. */
+    private void layout() {
+        strip.set(tabs, openIndex());
+        int viewWidth = Math.max(20, panelX - 2 * MARGIN);
+        strip.place(MARGIN - 1, TOP - 1, viewWidth + 2);
+        int row = strip.shown() ? AnalyzerTabs.HEIGHT : 0;
+        int viewHeight = Math.max(20, panelHeight - row);
+        // the first sheet is not in the map until the first snapshot names its tab
+        Stream.concat(Stream.of(sheet), sheets.values().stream()).forEach(each -> each.view.setViewport(MARGIN, TOP + row, viewWidth, viewHeight));
     }
 
     private Button panelButton(Component label, Runnable action) {
@@ -226,37 +346,39 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
     // ---- actions --------------------------------------------------------------------------------------------
 
     private void send(BlockPos machine, int op, MachineSettings settings) {
-        ClientPacketDistributor.sendToServer(new AnalyzerActionPayload(menu.containerId, machine, op, settings));
+        if (open != null) {
+            ClientPacketDistributor.sendToServer(new AnalyzerActionPayload(menu.containerId, GlobalPos.of(open.dimension(), machine), op, settings));
+        }
     }
 
     /** One press of a control: the view shows the result at once, the server traces the beams that way. */
     private void press(int action) {
-        if (selectedMachine == null) {
+        if (sheet.machine == null) {
             return;
         }
-        MachineSettings settings = scene.press(selectedMachine, action);
+        MachineSettings settings = sheet.scene.press(sheet.machine, action);
         if (settings != null) {
-            pending = settings;
-            awaitingSave = false;
-            send(selectedMachine, PhotonAnalyzerMenu.PREVIEW, settings);
+            sheet.pending = settings;
+            sheet.awaitingSave = false;
+            send(sheet.machine, PhotonAnalyzerMenu.PREVIEW, settings);
         }
     }
 
     private void save() {
-        if (selectedMachine != null && pending != null) {
-            send(selectedMachine, PhotonAnalyzerMenu.SAVE, pending);
-            pending = null;
-            awaitingSave = true;
+        if (sheet.machine != null && sheet.pending != null) {
+            send(sheet.machine, PhotonAnalyzerMenu.SAVE, sheet.pending);
+            sheet.pending = null;
+            sheet.awaitingSave = true;
         }
     }
 
     private void discard() {
-        if (selectedMachine != null && pending != null) {
-            send(selectedMachine, PhotonAnalyzerMenu.DISCARD, pending);
+        if (sheet.machine != null && sheet.pending != null) {
+            send(sheet.machine, PhotonAnalyzerMenu.DISCARD, sheet.pending);
         }
-        pending = null;
-        awaitingSave = false;
-        scene.setPreview(null, null);
+        sheet.pending = null;
+        sheet.awaitingSave = false;
+        sheet.scene.setPreview(null, null);
     }
 
     /**
@@ -265,11 +387,11 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
      */
     private void whenSettled(Runnable then) {
         Minecraft client = minecraft;
-        if (pending == null || client == null) {
+        if (sheet.pending == null || client == null) {
             then.run();
             return;
         }
-        Component name = selectedMachine == null ? Component.literal("?") : blockName(selectedMachine);
+        Component name = sheet.machine == null ? Component.literal("?") : blockName(sheet.machine);
         client.setScreen(new PopupScreen.Builder(this, Component.translatable("photonfluxion.gui.analyzer.unsaved.title"))
                 .addMessage(Component.translatable("photonfluxion.gui.analyzer.unsaved.message", name))
                 .addButton(Component.translatable("photonfluxion.gui.analyzer.button.save"), popup -> {
@@ -287,36 +409,36 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
     }
 
     private void selectMachine(@Nullable BlockPos pos) {
-        if (pos != null && pos.equals(selectedMachine)) {
+        if (pos != null && pos.equals(sheet.machine)) {
             return;
         }
         whenSettled(() -> {
-            selectedMachine = pos;
-            selectedBeam = null;
+            sheet.machine = pos;
+            sheet.beam = null;
         });
     }
 
     private void selectBeam(BlockPos source) {
         whenSettled(() -> {
-            selectedMachine = null;
-            selectedBeam = source;
+            sheet.machine = null;
+            sheet.beam = source;
         });
     }
 
     private void selectBeamSource() {
-        if (selectedBeam != null) {
-            selectMachine(selectedBeam);
+        if (sheet.beam != null) {
+            selectMachine(sheet.beam);
         }
     }
 
     private void pick(double mouseX, double mouseY) {
-        int beam = scene.pickBeam(view, mouseX, mouseY, PICK_PIXELS);
+        int beam = sheet.scene.pickBeam(sheet.view, mouseX, mouseY, PICK_PIXELS);
         if (beam >= 0) {
-            selectBeam(scene.beams().get(beam).source());
+            selectBeam(sheet.scene.beams().get(beam).source());
             return;
         }
-        Vec3[] ray = view.ray(mouseX, mouseY);
-        selectMachine(scene.pickMachine(ray[0], ray[1]));
+        Vec3[] ray = sheet.view.ray(mouseX, mouseY);
+        selectMachine(sheet.scene.pickMachine(ray[0], ray[1]));
     }
 
     // ---- input ----------------------------------------------------------------------------------------------
@@ -326,7 +448,16 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
         if (super.mouseClicked(event, doubleClick)) {
             return true;
         }
-        if (scene.ready() && view.contains(event.x(), event.y()) && (event.button() == 0 || event.button() == 1)) {
+        int tab = strip.at(event.x(), event.y());
+        if (tab >= 0 && event.button() == 0) {
+            GlobalPos root = tabs.get(tab).root();
+            if (!root.equals(open)) {
+                AbstractWidget.playButtonClickSound(Minecraft.getInstance().getSoundManager());
+                whenSettled(() -> turnTo(root));
+            }
+            return true;
+        }
+        if (sheet.scene.ready() && sheet.view.contains(event.x(), event.y()) && (event.button() == 0 || event.button() == 1)) {
             dragButton = event.button();
             dragDistance = 0.0;
             return true;
@@ -339,9 +470,9 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
         if (dragButton >= 0) {
             dragDistance += Math.abs(dx) + Math.abs(dy);
             if (dragButton == 0) {
-                view.rotate(dx, dy);
+                sheet.view.rotate(dx, dy);
             } else {
-                view.pan(dx, dy);
+                sheet.view.pan(dx, dy);
             }
             return true;
         }
@@ -362,8 +493,11 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
 
     @Override
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-        if (scene.ready() && view.contains(x, y)) {
-            view.zoom(scrollY, x, y);
+        if (sheet.scene.ready() && sheet.view.contains(x, y)) {
+            sheet.view.zoom(scrollY, x, y);
+            return true;
+        }
+        if (strip.scroll(x, y, scrollY)) {
             return true;
         }
         if (x >= panelX && x < panelX + panelWidth && y >= panelY && y < panelY + panelHeight) {
@@ -379,41 +513,47 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
         graphics.fill(0, 0, width, height, BACKGROUND);
-        Component heading = chamber == null ? title : Component.translatable("photonfluxion.gui.analyzer.title", chamber.toShortString());
+        Component heading = tabs.isEmpty() ? title
+                : Component.translatable("photonfluxion.gui.analyzer.title", tabs.getFirst().root().pos().toShortString());
         graphics.text(font, heading, MARGIN, 7, MachineScreen.ACCENT, false);
         List<FormattedCharSequence> hint = font.split(Component.translatable("photonfluxion.gui.analyzer.hint"), width - 2 * MARGIN);
         if (!hint.isEmpty()) {
             graphics.text(font, hint.getFirst(), MARGIN, height - BOTTOM + 4, MUTED, false);
         }
         extractViewport(graphics, mouseX, mouseY);
+        if (strip.shown()) {
+            strip.extract(graphics, font, mouseX, mouseY);
+        }
         extractPanel(graphics);
     }
 
     private void extractViewport(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        int x0 = view.x();
-        int y0 = view.y();
-        int x1 = x0 + view.width();
-        int y1 = y0 + view.height();
+        int x0 = sheet.view.x();
+        int y0 = sheet.view.y();
+        int x1 = x0 + sheet.view.width();
+        int y1 = y0 + sheet.view.height();
         graphics.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, FRAME);
         graphics.fill(x0, y0, x1, y1, VIEW_BACKGROUND);
-        if (!scene.ready()) {
-            graphics.centeredText(font, Component.translatable("photonfluxion.gui.analyzer.waiting"), (x0 + x1) / 2, (y0 + y1) / 2 - 4, MUTED);
-            return;
-        }
         hoveredBeam = -1;
         hoveredMachine = null;
-        if (dragButton < 0 && view.contains(mouseX, mouseY)) {
-            hoveredBeam = scene.pickBeam(view, mouseX, mouseY, PICK_PIXELS);
+        boolean asleep = sheet.scene.ready() && sheet.scene.empty() && openPart() != null;
+        if (!sheet.scene.ready() || asleep) {
+            Component why = Component.translatable(asleep ? "photonfluxion.gui.analyzer.asleep" : "photonfluxion.gui.analyzer.waiting");
+            graphics.centeredText(font, why, (x0 + x1) / 2, (y0 + y1) / 2 - 4, MUTED);
+            return;
+        }
+        if (dragButton < 0 && sheet.view.contains(mouseX, mouseY)) {
+            hoveredBeam = sheet.scene.pickBeam(sheet.view, mouseX, mouseY, PICK_PIXELS);
             if (hoveredBeam < 0) {
-                Vec3[] ray = view.ray(mouseX, mouseY);
-                hoveredMachine = scene.pickMachine(ray[0], ray[1]);
+                Vec3[] ray = sheet.view.ray(mouseX, mouseY);
+                hoveredMachine = sheet.scene.pickMachine(ray[0], ray[1]);
             }
         }
         ScreenRectangle scissor = graphics.peekScissorStack();
         ScreenRectangle bounds = PictureInPictureRenderState.getBounds(x0, y0, x1, y1, scissor);
         if (bounds != null) {
-            int beam = selectedBeam == null ? -1 : scene.beamIndex(selectedBeam);
-            graphics.submitPictureInPictureRenderState(new AnalyzerViewRenderer.State(scene, view.camera(), selectedMachine, beam,
+            int beam = sheet.beam == null ? -1 : sheet.scene.beamIndex(sheet.beam);
+            graphics.submitPictureInPictureRenderState(new AnalyzerViewRenderer.State(sheet.scene, sheet.view.camera(), sheet.machine, beam,
                     hoveredBeam, x0, y0, x1, y1, scissor, bounds));
         }
     }
@@ -427,14 +567,15 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
         graphics.enableScissor(panelX, panelY, panelX + panelWidth, panelY + panelHeight);
         scroll = Mth.clamp(scroll, 0, maxScroll);
         int y = panelY + 5 - scroll;
-        y = extractSystem(graphics, left, right, y);
+        Tab part = openPart();
+        y = part == null ? extractSystem(graphics, left, right, y) : extractPart(graphics, part, left, right, y);
         y += 6;
-        Machine machine = selectedMachine == null ? null : scene.machine(selectedMachine);
-        int beam = selectedBeam == null ? -1 : scene.beamIndex(selectedBeam);
+        Machine machine = sheet.machine == null ? null : sheet.scene.machine(sheet.machine);
+        int beam = sheet.beam == null ? -1 : sheet.scene.beamIndex(sheet.beam);
         if (machine != null) {
             y = extractMachine(graphics, machine, left, right, y);
         } else if (beam >= 0) {
-            y = extractBeam(graphics, scene.beams().get(beam), left, right, y);
+            y = extractBeam(graphics, sheet.scene.beams().get(beam), left, right, y);
         } else {
             y = header(graphics, Component.translatable("photonfluxion.gui.analyzer.selection"), left, right, y);
             y = wrapped(graphics, Component.translatable("photonfluxion.gui.analyzer.select_hint"), left, right, y, MUTED);
@@ -447,10 +588,10 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
 
     private int extractSystem(GuiGraphicsExtractor graphics, int left, int right, int y) {
         y = header(graphics, Component.translatable("photonfluxion.gui.analyzer.system"), left, right, y);
-        if (!scene.ready()) {
+        if (!sheet.scene.ready()) {
             return y;
         }
-        Summary s = scene.summary();
+        Summary s = sheet.scene.summary();
         MachineStatus analyzer = MachineStatus.byId(s.analyzerStatus());
         Component status = analyzer == MachineStatus.ANALYZING ? MachineStatus.byId(s.chamberStatus()).component() : analyzer.component();
         y = row(graphics, "status", status, left, right, y);
@@ -463,14 +604,35 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
         y = row(graphics, "average", MachineScreen.unit("fe_rate", s.averageGeneration()), left, right, y);
         y = row(graphics, "stability", s.stability() < 0 ? none() : percent(s.stability() / 10.0), left, right, y);
         y = row(graphics, "energy", MachineScreen.unit("fe_stored", s.energy(), s.capacity()), left, right, y);
-        if (pending != null || scene.preview()) {
-            y = wrapped(graphics, Component.translatable("photonfluxion.gui.analyzer.preview_banner"), left, right, y + 2, PREVIEW);
+        return previewBanner(graphics, left, right, y);
+    }
+
+    /** A tab of its own: where it is, where its light goes on, and how much comes in there. */
+    private int extractPart(GuiGraphicsExtractor graphics, Tab part, int left, int right, int y) {
+        y = header(graphics, Component.translatable("photonfluxion.gui.analyzer.part"), left, right, y);
+        y = row(graphics, "status", MachineStatus.byId(part.status()).component(), left, right, y);
+        y = row(graphics, "dimension", AnalyzerTabs.dimension(part.root()), left, right, y);
+        y = row(graphics, "entrance", Component.literal(part.root().pos().toShortString()), left, right, y);
+        if (part.exit() != null) {
+            y = row(graphics, "exit", AnalyzerTabs.place(part.exit()), left, right, y);
         }
-        return y;
+        Machine entrance = sheet.scene.machine(part.root().pos());
+        Summary s = sheet.scene.summary();
+        y = row(graphics, "power", entrance == null ? none() : MachineScreen.unit("photon_rate", entrance.value(EntangledMirrorBlockEntity.INPUT)),
+                left, right, y);
+        y = row(graphics, "loss", s.emitted() > 0 ? loss(s.lost(), s.emitted()) : none(), left, right, y);
+        return previewBanner(graphics, left, right, y);
+    }
+
+    private int previewBanner(GuiGraphicsExtractor graphics, int left, int right, int y) {
+        if (sheet.pending == null && !sheet.scene.preview()) {
+            return y;
+        }
+        return wrapped(graphics, Component.translatable("photonfluxion.gui.analyzer.preview_banner"), left, right, y + 2, PREVIEW);
     }
 
     private int extractMachine(GuiGraphicsExtractor graphics, Machine machine, int left, int right, int y) {
-        BlockState state = scene.state(machine.pos());
+        BlockState state = sheet.scene.state(machine.pos());
         Component name = state == null ? Component.literal("?") : state.getBlock().getName();
         y = header(graphics, name, left, right, y);
         graphics.text(font, Component.literal(machine.pos().toShortString()), left, y, MUTED, false);
@@ -482,6 +644,10 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
             y = valueRow(graphics, Component.translatable("photonfluxion.gui." + row.label()), row.value().apply(values), left, right, y);
         }
         y += 4;
+        if (otherEndButton != null && otherEnd(machine.pos()) != null) {
+            place(otherEndButton, left, y, right - left, true);
+            y += BUTTON_ROW + 2;
+        }
         if (!machine.editable()) {
             return wrapped(graphics, Component.translatable("photonfluxion.gui.analyzer.no_permission"), left, right, y, WARNING);
         }
@@ -510,7 +676,7 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
         }
         placeRow(buttons, active, left, right, y);
         y += BUTTON_ROW + 2;
-        boolean changed = pending != null;
+        boolean changed = sheet.pending != null;
         if (changed) {
             y = wrapped(graphics, Component.translatable("photonfluxion.gui.analyzer.preview_hint"), left, right, y, PREVIEW);
         }
@@ -523,13 +689,13 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
 
     /** The machine's screen values; while it is previewed, its settings come from the copy that shows them. */
     private MenuValues values(Machine machine, MachineScreen.@Nullable Steering steering) {
-        boolean previewed = (pending != null || awaitingSave) && machine.pos().equals(selectedMachine);
+        boolean previewed = (sheet.pending != null || sheet.awaitingSave) && machine.pos().equals(sheet.machine);
         if (steering == null || !previewed) {
             return machine::value;
         }
         return index -> {
             if (index == steering.yaw() || index == steering.pitch() || index == steering.redstone()) {
-                Integer copy = scene.copyValue(machine.pos(), index);
+                Integer copy = sheet.scene.copyValue(machine.pos(), index);
                 if (copy != null) {
                     return copy;
                 }
@@ -578,14 +744,14 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
         y = row(graphics, "margin", beam.margin() < 0 ? none() : percent(beam.margin() / 10.0), left, right, y);
         y = wrapped(graphics, Component.translatable("photonfluxion.gui.analyzer.margin_hint"), left, right, y + 2, MUTED);
         if (sourceButton != null) {
-            place(sourceButton, left, y + 2, right - left, scene.machine(beam.source()) != null);
+            place(sourceButton, left, y + 2, right - left, sheet.scene.machine(beam.source()) != null);
             y += BUTTON_ROW + 2;
         }
         return y;
     }
 
     private Component blockName(BlockPos pos) {
-        BlockState state = scene.state(pos);
+        BlockState state = sheet.scene.state(pos);
         return state == null ? Component.literal(pos.toShortString()) : state.getBlock().getName();
     }
 
@@ -633,12 +799,17 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
         super.extractRenderState(graphics, mouseX, mouseY, a);
-        if (dragButton >= 0 || !scene.ready() || !view.contains(mouseX, mouseY)) {
+        int tab = strip.at(mouseX, mouseY);
+        if (tab >= 0) {
+            graphics.setTooltipForNextFrame(font, AnalyzerTabs.tooltip(tabs.get(tab)), Optional.empty(), mouseX, mouseY);
+            return;
+        }
+        if (dragButton >= 0 || !sheet.scene.ready() || !sheet.view.contains(mouseX, mouseY)) {
             return;
         }
         List<Component> lines = new ArrayList<>();
-        if (hoveredBeam >= 0 && hoveredBeam < scene.beams().size()) {
-            Beam beam = scene.beams().get(hoveredBeam);
+        if (hoveredBeam >= 0 && hoveredBeam < sheet.scene.beams().size()) {
+            Beam beam = sheet.scene.beams().get(hoveredBeam);
             lines.add(Component.translatable(beam.condensed() ? "photonfluxion.gui.analyzer.beam_condensed" : "photonfluxion.gui.analyzer.beam_weak")
                     .withStyle(ChatFormatting.AQUA));
             lines.add(Component.translatable("photonfluxion.gui.analyzer.tooltip.flow", beam.emitted(), beam.delivered()));
@@ -647,12 +818,17 @@ public class PhotonAnalyzerScreen extends Screen implements MenuAccess<PhotonAna
                 lines.add(ends[beam.end()].component().copy().withStyle(ChatFormatting.GRAY));
             }
         } else if (hoveredMachine != null) {
-            Machine machine = scene.machine(hoveredMachine);
+            Machine machine = sheet.scene.machine(hoveredMachine);
             lines.add(blockName(hoveredMachine).copy().withStyle(ChatFormatting.AQUA));
             if (machine != null) {
                 lines.add(MachineStatus.byId(machine.value(0)).component());
             }
             lines.add(Component.literal(hoveredMachine.toShortString()).withStyle(ChatFormatting.GRAY));
+            OtherEnd end = otherEnd(hoveredMachine);
+            if (end != null && !end.tab().equals(open)) {
+                lines.add(Component.translatable("photonfluxion.gui.analyzer.tooltip.other_end",
+                        AnalyzerTabs.place(GlobalPos.of(end.tab().dimension(), end.machine()))).withStyle(ChatFormatting.LIGHT_PURPLE));
+            }
         }
         if (!lines.isEmpty()) {
             graphics.setTooltipForNextFrame(font, lines, Optional.empty(), mouseX, mouseY);

@@ -18,6 +18,16 @@ public record BeamRay(Vec3 from, Vec3 to, Vec3 dir) {
         return from.add(dir.scale(distance));
     }
 
+    /** How close the endless line this ray lies on comes to {@code point}. */
+    public double distanceTo(Vec3 point) {
+        return point.subtract(from).cross(dir).length();
+    }
+
+    /** The point of this leg that is closest to {@code point}. */
+    public Vec3 closestTo(Vec3 point) {
+        return at(Math.clamp(point.subtract(from).dot(dir), 0.0, length()));
+    }
+
     private @Nullable BlockHitResult cellHit(BlockPos pos) {
         return Shapes.block().clip(from, to, pos);
     }

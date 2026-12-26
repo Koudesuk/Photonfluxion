@@ -1,0 +1,25 @@
+{
+  "parent": "photonfluxion:main/mirror_mirror",
+  "criteria": {
+    "spooky_action": {
+      "trigger": "photonfluxion:entangled_both_ways"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.photonfluxion.spooky_action.description"
+    },
+    "icon": {
+      "id": "photonfluxion:entangled_mirror"
+    },
+    "title": {
+      "translate": "advancements.photonfluxion.spooky_action.title"
+    }
+  },
+  "requirements": [
+    [
+      "spooky_action"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

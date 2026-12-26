@@ -1,0 +1,7 @@
+{
+  "parent": "photonfluxion:block/mirror/base",
+  "textures": {
+    "0": "photonfluxion:block/entangled_mirror/entangled_mirror",
+    "particle": "photonfluxion:block/entangled_mirror/entangled_mirror"
+  }
+}

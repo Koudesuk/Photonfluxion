@@ -12,6 +12,7 @@ import com.koudesuk.photonfluxion.config.PhotonConfig;
 import com.koudesuk.photonfluxion.registry.ModMenus;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,7 +28,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * <p>
  * Adjusting a machine is a preview: the screen works the new settings out itself and sends them here, the view shows
  * the machine and the beams that way, and the world stays as it is. Only Save puts the settings on the machine;
- * Discard, or closing the screen, drops them.
+ * Discard, turning to another tab or closing the screen drops them.
  */
 public class PhotonAnalyzerMenu extends AbstractContainerMenu {
     /** Screen-side action id of the wrench turn, next to the machine's own button ids. */
@@ -39,7 +40,9 @@ public class PhotonAnalyzerMenu extends AbstractContainerMenu {
     private final BlockPos pos;
     private final @Nullable PhotonAnalyzerBlockEntity analyzer;
     private final @Nullable ServerPlayer player;
-    private Set<BlockPos> machines = Set.of();
+    private Set<GlobalPos> machines = Set.of();
+    /** The root of the tab the player looks at; null for the chamber's own. */
+    private @Nullable GlobalPos tab;
     private AnalyzerNetwork.@Nullable Preview preview;
     private long nextSync;
 
@@ -81,13 +84,20 @@ public class PhotonAnalyzerMenu extends AbstractContainerMenu {
             return;
         }
         nextSync = time + PhotonConfig.ANALYZER_SYNC_INTERVAL.getAsInt();
-        AnalyzerNetwork.Result result = AnalyzerNetwork.collect(level, player, containerId, analyzer, preview);
+        AnalyzerNetwork.Result result = AnalyzerNetwork.collect(level, player, containerId, analyzer, tab, preview);
         machines = result.machines();
         PacketDistributor.sendToPlayer(player, result.payload());
     }
 
+    /** Server: shows the tab with that root from the next tick on; without such a tab, the chamber's. */
+    public void open(GlobalPos root) {
+        tab = root;
+        preview = null;
+        nextSync = 0L;
+    }
+
     /** Server: one edit from the screen (see {@link com.koudesuk.photonfluxion.network.AnalyzerActionPayload}). */
-    public void act(ServerPlayer actor, BlockPos machinePos, int op, MachineSettings settings) {
+    public void act(ServerPlayer actor, GlobalPos target, int op, MachineSettings settings) {
         if (analyzer == null || !(analyzer.getLevel() instanceof ServerLevel level)) {
             return;
         }
@@ -97,15 +107,17 @@ public class PhotonAnalyzerMenu extends AbstractContainerMenu {
             nextSync = time;
             return;
         }
-        if (!machines.contains(machinePos) || !level.isLoaded(machinePos) || !AnalyzerNetwork.mayEdit(level, actor, machinePos)
-                || !(level.getBlockEntity(machinePos) instanceof MachineBlockEntity machine) || !settings.fits(machine.getBlockState())) {
+        BlockPos machinePos = target.pos();
+        ServerLevel there = level.getServer().getLevel(target.dimension());
+        if (there == null || !machines.contains(target) || !there.isLoaded(machinePos) || !AnalyzerNetwork.mayEdit(there, actor, machinePos)
+                || !(there.getBlockEntity(machinePos) instanceof MachineBlockEntity machine) || !settings.fits(machine.getBlockState())) {
             return;
         }
         if (op == PREVIEW) {
-            preview = new AnalyzerNetwork.Preview(machinePos.immutable(), settings);
+            preview = new AnalyzerNetwork.Preview(target, settings);
             nextSync = time;
         } else if (op == SAVE) {
-            settings.apply(level, machinePos);
+            settings.apply(there, machinePos);
             preview = null;
             nextSync = time + SAVE_DELAY;
         }

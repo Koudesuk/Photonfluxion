@@ -3,37 +3,24 @@ package com.koudesuk.photonfluxion.block;
 import org.jspecify.annotations.Nullable;
 
 import com.koudesuk.photonfluxion.beam.BeamHit;
-import com.koudesuk.photonfluxion.beam.BeamInteractor;
 import com.koudesuk.photonfluxion.beam.BeamRay;
-import com.koudesuk.photonfluxion.registry.ModItems;
+import com.koudesuk.photonfluxion.registry.ModBlocks;
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/**
- * Invisible filler cell of the chamber. Its outline is the whole model, it forwards interaction to the controller,
- * and removing it (mining, explosion, commands) removes the whole chamber, which drops one item. It is only solid
- * where the model is.
- */
-public class CollisionChamberPartBlock extends Block implements BeamInteractor {
+/** Invisible filler cell of the chamber. Its outline is the whole model, but it is only solid where the model is. */
+public class CollisionChamberPartBlock extends MultiblockPartBlock {
     public static final MapCodec<CollisionChamberPartBlock> CODEC = simpleCodec(CollisionChamberPartBlock::new);
     public static final IntegerProperty PX = IntegerProperty.create("px", 0, 2);
     public static final IntegerProperty PY = IntegerProperty.create("py", 0, 2);
@@ -55,8 +42,13 @@ public class CollisionChamberPartBlock extends Block implements BeamInteractor {
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
-        return RenderShape.INVISIBLE;
+    protected BlockPos controllerOf(BlockPos pos, BlockState state) {
+        return ChamberStructure.controllerOf(pos, state);
+    }
+
+    @Override
+    protected Block controller() {
+        return ModBlocks.COLLISION_CHAMBER.get();
     }
 
     @Override
@@ -85,40 +77,6 @@ public class CollisionChamberPartBlock extends Block implements BeamInteractor {
     @Override
     protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
         return 1.0F;
-    }
-
-    @Override
-    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
-            InteractionHand hand, BlockHitResult hit) {
-        return MachineBlock.itemUse(stack, level, pos, player);
-    }
-
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        return MachineBlock.openMachineMenu(level, pos, player);
-    }
-
-    @Override
-    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        // creative: take the whole chamber down first so nothing drops
-        if (!level.isClientSide() && player.isCreative()) {
-            level.destroyBlock(ChamberStructure.controllerOf(pos, state), false);
-        }
-        return super.playerWillDestroy(level, pos, state, player);
-    }
-
-    @Override
-    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
-        BlockPos controller = ChamberStructure.controllerOf(pos, state);
-        if (level.getBlockState(controller).getBlock() instanceof CollisionChamberBlock) {
-            level.destroyBlock(controller, true);
-        }
-        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
-    }
-
-    @Override
-    protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
-        return new ItemStack(ModItems.COLLISION_CHAMBER.get());
     }
 
     /** Comparators read the chamber from any of its cells. */

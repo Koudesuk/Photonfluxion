@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "E": "#c:ender_pearls",
+    "G": "#c:glass_panes",
+    "N": "minecraft:compass",
+    "P": "#c:ingots/photonium",
+    "R": "#c:dusts/redstone"
+  },
+  "pattern": [
+    "PGP",
+    "RNR",
+    "PEP"
+  ],
+  "result": {
+    "id": "photonfluxion:photon_rider_controller"
+  }
+}

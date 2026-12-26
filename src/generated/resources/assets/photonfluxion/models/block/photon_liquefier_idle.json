@@ -1,0 +1,6 @@
+{
+  "parent": "photonfluxion:block/photon_liquefier",
+  "textures": {
+    "1": "photonfluxion:block/photon_liquefier/photon_liquefier_operation_idle"
+  }
+}

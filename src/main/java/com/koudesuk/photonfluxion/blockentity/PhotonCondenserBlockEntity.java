@@ -6,6 +6,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.koudesuk.photonfluxion.beam.BeamKind;
 import com.koudesuk.photonfluxion.beam.BeamMath;
+import com.koudesuk.photonfluxion.beam.BeamNetwork;
 import com.koudesuk.photonfluxion.beam.BeamReceiver;
 import com.koudesuk.photonfluxion.block.PhotonCondenserBlock;
 import com.koudesuk.photonfluxion.config.PhotonConfig;
@@ -39,6 +40,7 @@ public class PhotonCondenserBlockEntity extends BeamEmitterBlockEntity implement
     public static final int STATUS = 0, INPUT = 1, INPUT_BEAMS = 2, OUTPUT = 3, ENERGY = 4, ENERGY_CAPACITY = 5,
             YAW_X10 = 6, PITCH_X10 = 7, REDSTONE = 8, RANGE = 9, BEAM_END = 10, POWERED = 11, ENERGY_USE = 12;
     public static final int BUTTON_REDSTONE = Gimbal.FIRST_EXTRA_BUTTON;
+    private static final int WATCH_INTERVAL = 10;
     public static final float MAX_ANGLE = 30.0F;
     /** Nozzle: ±30° yaw and pitch around the front, pointing straight out by default. */
     public static final Gimbal.Limits LIMITS = new Gimbal.Limits(MAX_ANGLE, -MAX_ANGLE, MAX_ANGLE, 0.0F);
@@ -48,7 +50,7 @@ public class PhotonCondenserBlockEntity extends BeamEmitterBlockEntity implement
     private static final double LENS_DISTANCE = (4.25 - 1.0) / 16.0;
 
     private final EnergyBuffer energy = new EnergyBuffer(
-            PhotonConfig.CONDENSER_ENERGY_CAPACITY::getAsInt, PhotonConfig.CONDENSER_MAX_ENERGY_INPUT::getAsInt, () -> 0, this::setChanged);
+            PhotonConfig.CONDENSER_ENERGY_CAPACITY::getAsInt, PhotonConfig.CONDENSER_MAX_ENERGY_INPUT::getAsInt, () -> 0, this::touch);
     private final Gimbal nozzle = new Gimbal(LIMITS);
     private final GimbalSpring spring = new GimbalSpring();
     private RedstoneMode redstone = RedstoneMode.IGNORED;
@@ -56,7 +58,11 @@ public class PhotonCondenserBlockEntity extends BeamEmitterBlockEntity implement
     private int pendingBeams;
     private long inputFlux;
     private int inputBeams;
+    /** Whether there is enough FE for the long range, with or without light. */
     private boolean powered;
+    private boolean enabled = true;
+    /** {@link BeamNetwork#remote}: without any photons it looks this bright. */
+    private long remote;
 
     public PhotonCondenserBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.PHOTON_CONDENSER.get(), pos, state);
@@ -115,6 +121,21 @@ public class PhotonCondenserBlockEntity extends BeamEmitterBlockEntity implement
     }
 
     @Override
+    protected boolean relays() {
+        return enabled;
+    }
+
+    @Override
+    public long glow() {
+        return emittedFlux() > 0L ? emittedFlux() : remote;
+    }
+
+    /** What is left of the {@code input} of one tick in the condensed beam. */
+    public static long passedOn(long input) {
+        return (long) Math.floor(Math.min(input, PhotonConfig.CONDENSER_MAX_INPUT.getAsInt()) * PhotonConfig.CONDENSER_EFFICIENCY.get());
+    }
+
+    @Override
     public void receiveBeam(BeamKind kind, long flux, Vec3 direction, BlockPos source) {
         pendingFlux = BeamMath.saturatedAdd(pendingFlux, flux);
         pendingBeams++;
@@ -127,21 +148,26 @@ public class PhotonCondenserBlockEntity extends BeamEmitterBlockEntity implement
         pendingFlux = 0L;
         pendingBeams = 0;
 
-        boolean enabled = redstone.allows(level.hasNeighborSignal(worldPosition));
-        long out = enabled ? (long) Math.floor(inputFlux * PhotonConfig.CONDENSER_EFFICIENCY.get()) : 0L;
-        boolean nowPowered = out > 0 && energy.consume(PhotonConfig.CONDENSER_ENERGY_PER_TICK.getAsInt());
+        enabled = redstone.allows(hasSignal(level));
+        long out = enabled ? passedOn(inputFlux) : 0L;
+        int cost = PhotonConfig.CONDENSER_ENERGY_PER_TICK.getAsInt();
+        boolean nowPowered = out > 0 ? energy.consume(cost) : energy.amount() >= cost;
         if (nowPowered != powered) {
             powered = nowPowered;
             invalidatePath();
         }
+        boolean look = level.getGameTime() % WATCH_INTERVAL == 0;
+        if (look || !enabled) {
+            remote = enabled ? BeamNetwork.of(level).remote(worldPosition) : 0L;
+        }
         fire(level, out);
 
         status = !enabled ? MachineStatus.REDSTONE_DISABLED
-                : inputFlux == 0 ? MachineStatus.NO_INPUT
+                : inputFlux == 0 ? remote > 0L ? MachineStatus.UPSTREAM_ASLEEP : MachineStatus.NO_INPUT
                 : powered ? MachineStatus.FIRING_POWERED
                 : MachineStatus.FIRING;
-        if (level.getGameTime() % 10 == 0) {
-            updateActive(out > 0);
+        if (look) {
+            updateActive(glow() > 0L);
         }
     }
 
@@ -167,8 +193,8 @@ public class PhotonCondenserBlockEntity extends BeamEmitterBlockEntity implement
     }
 
     @Override
-    public void aimAlong(Vec3 look) {
-        setAngles(anglesFor(look));
+    public Vec3 aimPoint() {
+        return pivot();
     }
 
     @Override

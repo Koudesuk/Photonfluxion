@@ -30,7 +30,42 @@ public enum MachineStatus {
     // Photon Analyzer (appended for the same reason)
     NOT_LINKED,
     CHAMBER_MISSING,
-    ANALYZING;
+    ANALYZING,
+    // Photon Liquefier and Photon Releaser (appended too)
+    LIQUEFYING,
+    RESTORING,
+    TANK_FULL,
+    NO_LIQUID,
+    NO_RELEASER,
+    RELEASERS_FULL,
+    RELEASING,
+    NO_RECEIVER,
+    // Optical Shutter (appended too)
+    SHUTTER_CLOSED,
+    SHUTTER_OPEN,
+    BEAM_PASSING,
+    BEAM_TILTED,
+    BEAM_OFF_CENTER,
+    // Hard Light Projector (appended too)
+    PROJECTING,
+
+    // Photon Rider (appended too)
+    RIDER_READY,
+    RIDER_ARRIVAL,
+    NO_OTHER_RIDER,
+    NOT_ON_BEAM,
+    // Photon Rider Controller (appended too)
+    RIDER_NO_WAY,
+    NO_PLATFORM,
+    // Photon Condenser: lit from afar, through machines that are not loaded (appended too)
+    UPSTREAM_ASLEEP,
+    // Entangled Mirror (appended too)
+    ENTANGLED,
+    NO_CRYSTAL,
+    NO_TWIN,
+    TOO_MANY_TWINS,
+    TWIN_ASLEEP,
+    TOO_MANY_BEAMS;
 
     public String translationKey() {
         return "photonfluxion.status." + name().toLowerCase(Locale.ROOT);

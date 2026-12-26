@@ -12,6 +12,9 @@ import net.minecraft.world.phys.Vec3;
  * Positive pitch points up. A block facing is just another yaw: {@link #facingYaw(Direction)}.
  */
 public final class BeamMath {
+    /** Coarser than the noise of angles stored as floats, far finer than the 0.1° a machine can be turned by. */
+    private static final double ALIGNMENT_STEPS = 1.0E6;
+
     public static Vec3 direction(double yawDeg, double pitchDeg) {
         double yaw = Math.toRadians(yawDeg);
         double pitch = Math.toRadians(pitchDeg);
@@ -50,9 +53,12 @@ public final class BeamMath {
         return dir.subtract(normal.scale(2.0 * dir.dot(normal)));
     }
 
-    /** Alignment of two beams: 1 head-on, 0.5 perpendicular, 0 parallel. */
+    /**
+     * Alignment of two beams: 1 head-on, 0.5 perpendicular, 0 parallel. Rounded to 1 / {@link #ALIGNMENT_STEPS}:
+     * directions carry float noise, and a right angle must be exactly 0.5 whichever way the two beams point.
+     */
     public static double alignment(Vec3 a, Vec3 b) {
-        return (1.0 - a.dot(b)) * 0.5;
+        return Math.round((1.0 - a.dot(b)) * 0.5 * ALIGNMENT_STEPS) / ALIGNMENT_STEPS;
     }
 
     public static long saturatedAdd(long a, long b) {

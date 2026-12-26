@@ -27,8 +27,8 @@ item_ids:
 ## 調整角度
 
 * 狀態畫面：水平角與俯仰角各有 ±15°、±1°、±0.1° 的步進按鈕，以及重設。
-* [光子偵測器](../tools/photon_detector.md)：手持時右鍵點擊反射鏡以綁定，並右鍵點擊光子束來源，再Shift+右鍵點擊目標。反射鏡會自動對準；
-  無法對準時會告訴你原因。
+* [光子偵測器](../tools/photon_detector.md)：手持時Shift+右鍵點擊反射鏡，再右鍵點擊目標，目前打在鏡子上的光子束就會射向那裡。
+  還沒有光時，右鍵點擊反射鏡以綁定，並右鍵點擊光子束來源，再Shift+右鍵點擊目標。反射鏡會自動對準；無法對準時會告訴你原因。
 * 電腦(CC: Tweaked)：`setAngles(yaw, pitch)`；紅石步進則用 `getRedstoneSteps()` 與 `setRedstoneSteps(yaw, pitch)`。
 * 紅石：請見下方。
 

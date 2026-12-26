@@ -28,8 +28,9 @@ base.
 ## Aiming
 
 * In its screen: step buttons ±15°, ±1° and ±0.1° for yaw and pitch, and Reset.
-* With a [Photon Detector](../tools/photon_detector.md) in hand: right-click the mirror to bind it, right-click the
-  beam source, then Shift-right-click the target. The mirror aims itself, and tells you why when it cannot.
+* With a [Photon Detector](../tools/photon_detector.md) in hand: Shift-right-click the mirror, then right-click the target.
+  The beam that hits the mirror now goes there. Without light, right-click the mirror to bind it, right-click the beam
+  source, then Shift-right-click the target. The mirror aims itself, and tells you why when it cannot.
 * From a computer (CC: Tweaked): `setAngles(yaw, pitch)`; `getRedstoneSteps()` and `setRedstoneSteps(yaw, pitch)`
   for the redstone steps.
 * With redstone, see below.

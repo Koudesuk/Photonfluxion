@@ -3,6 +3,7 @@ package com.koudesuk.photonfluxion;
 import org.slf4j.Logger;
 
 import com.koudesuk.photonfluxion.beam.BeamCrossings;
+import com.koudesuk.photonfluxion.blockentity.HardLightBlockEntity;
 import com.koudesuk.photonfluxion.config.PhotonConfig;
 import com.koudesuk.photonfluxion.gametest.PhotonGameTests;
 import com.koudesuk.photonfluxion.item.MachineItemTooltip;
@@ -15,11 +16,15 @@ import com.koudesuk.photonfluxion.registry.ModBlocks;
 import com.koudesuk.photonfluxion.registry.ModCapabilities;
 import com.koudesuk.photonfluxion.registry.ModCreativeTabs;
 import com.koudesuk.photonfluxion.registry.ModDataComponents;
+import com.koudesuk.photonfluxion.registry.ModEntities;
+import com.koudesuk.photonfluxion.registry.ModFluids;
 import com.koudesuk.photonfluxion.registry.ModItems;
 import com.koudesuk.photonfluxion.registry.ModMenus;
 import com.koudesuk.photonfluxion.registry.ModRecipes;
 import com.koudesuk.photonfluxion.registry.ModSounds;
+import com.koudesuk.photonfluxion.registry.ModTicketTypes;
 import com.koudesuk.photonfluxion.registry.ModTriggers;
+import com.koudesuk.photonfluxion.rider.PhotonRideEntity;
 import com.mojang.logging.LogUtils;
 
 import net.minecraft.resources.Identifier;
@@ -35,10 +40,14 @@ public class Photonfluxion {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public Photonfluxion(IEventBus modBus, ModContainer container) {
+        ModFluids.TYPES.register(modBus);
+        ModFluids.FLUIDS.register(modBus);
         ModBlocks.BLOCKS.register(modBus);
         ModItems.ITEMS.register(modBus);
         ModDataComponents.COMPONENTS.register(modBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modBus);
+        ModEntities.ENTITIES.register(modBus);
+        ModTicketTypes.TICKET_TYPES.register(modBus);
         ModMenus.MENUS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
         ModTriggers.TRIGGERS.register(modBus);
@@ -52,9 +61,11 @@ public class Photonfluxion {
         modBus.addListener(MachineItemTooltip::register);
         modBus.addListener(PhotonGameTests::registerTests);
         NeoForge.EVENT_BUS.addListener(BeamCrossings::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(HardLightBlockEntity::onLevelTick);
         NeoForge.EVENT_BUS.addListener(BeamSync::onLevelTick);
         NeoForge.EVENT_BUS.addListener(LightLinkSync::onLevelTick);
         NeoForge.EVENT_BUS.addListener(ActivationRecipes::onDatapackSync);
+        NeoForge.EVENT_BUS.addListener(PhotonRideEntity::protectRiders);
 
         container.registerConfig(ModConfig.Type.SERVER, PhotonConfig.SPEC);
     }

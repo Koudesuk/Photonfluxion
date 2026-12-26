@@ -1,5 +1,5 @@
 {
-  "parent": "photonfluxion:main/root",
+  "parent": "photonfluxion:main/glow_up",
   "criteria": {
     "see_clearly": {
       "conditions": {

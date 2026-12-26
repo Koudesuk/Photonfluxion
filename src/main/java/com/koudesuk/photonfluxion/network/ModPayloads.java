@@ -9,7 +9,11 @@ public final class ModPayloads {
                 .playToClient(BeamSnapshotPayload.TYPE, BeamSnapshotPayload.STREAM_CODEC)
                 .playToClient(LightLinksPayload.TYPE, LightLinksPayload.STREAM_CODEC)
                 .playToClient(AnalyzerSnapshotPayload.TYPE, AnalyzerSnapshotPayload.STREAM_CODEC)
-                .playToServer(AnalyzerActionPayload.TYPE, AnalyzerActionPayload.STREAM_CODEC, AnalyzerActionPayload::handle);
+                .playToClient(RiderStationsPayload.TYPE, RiderStationsPayload.STREAM_CODEC)
+                .playToServer(AnalyzerActionPayload.TYPE, AnalyzerActionPayload.STREAM_CODEC, AnalyzerActionPayload::handle)
+                .playToServer(AnalyzerTabPayload.TYPE, AnalyzerTabPayload.STREAM_CODEC, AnalyzerTabPayload::handle)
+                .playToServer(RiderOrderPayload.TYPE, RiderOrderPayload.STREAM_CODEC, RiderOrderPayload::handle)
+                .playToServer(RiderArrangePayload.TYPE, RiderArrangePayload.STREAM_CODEC, RiderArrangePayload::handle);
     }
 
     private ModPayloads() {}

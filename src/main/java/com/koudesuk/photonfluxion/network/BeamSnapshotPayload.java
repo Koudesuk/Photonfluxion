@@ -9,23 +9,34 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.util.ByIdMap;
 import net.minecraft.world.phys.Vec3;
 
-/** Server -> detector holder: the beams near them. Only paths are sent, never machine internals. */
+/** Server -> detector holder: the beams and hard light roads near them. Only paths are sent, never machine internals. */
 public record BeamSnapshotPayload(List<Beam> beams) implements CustomPacketPayload {
     public static final int MAX_BEAMS = 512;
     public static final int MAX_POINTS = 80;
     /** The strength of a beam at (or above) the full flux of its kind. */
     public static final int FULL_STRENGTH = 255;
 
+    public enum Kind {
+        WEAK,
+        CONDENSED,
+        /** No beam, but the way the road of a Hard Light Projector goes, or would go; its strength is all or nothing. */
+        ROAD;
+
+        static final StreamCodec<ByteBuf, Kind> STREAM_CODEC = ByteBufCodecs.idMapper(
+                ByIdMap.continuous(Kind::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO), Kind::ordinal);
+    }
+
     /**
-     * {@code strength}: how much the beam carries, {@link #strength(long, long) log scaled}; 0 = nothing right now
+     * {@code strength}: how bright the beam is, {@link #strength(long, long) log scaled}; 0 = nothing right now
      * (the path is shown dimmed as a calibration guide). {@code end}: how the path ends.
      */
-    public record Beam(List<Vec3> points, boolean condensed, int strength, BeamEnd end) {
+    public record Beam(List<Vec3> points, Kind kind, int strength, BeamEnd end) {
         public static final StreamCodec<ByteBuf, Beam> STREAM_CODEC = StreamCodec.composite(
                 Vec3.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_POINTS)), Beam::points,
-                ByteBufCodecs.BOOL, Beam::condensed,
+                Kind.STREAM_CODEC, Beam::kind,
                 ByteBufCodecs.VAR_INT, Beam::strength,
                 BeamEnd.STREAM_CODEC, Beam::end,
                 Beam::new);

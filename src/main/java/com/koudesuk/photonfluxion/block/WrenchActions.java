@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.neoforged.neoforge.common.Tags;
 
@@ -29,15 +30,15 @@ import net.neoforged.neoforge.common.Tags;
  * What a wrench does to a Photonfluxion machine. Any item in {@code c:tools/wrench} counts, so other mods'
  * wrenches work here and ours works on their blocks. Chamber parts act on their controller.
  * <ul>
- * <li>use: turn the machine (the collector 90° clockwise, the condenser clockwise then up and down, the mirror
+ * <li>use: turn the machine (the collector 90° clockwise, the condenser and releaser clockwise then up and down, the mirror
  * base to the next face);
  * machines that cannot turn open their GUI instead;</li>
  * <li>sneak-use: pick the machine up into the inventory, keeping its data (angles, energy, buffer).</li>
  * </ul>
  */
 public final class WrenchActions {
-    /** Condenser nozzle: the familiar clockwise quarter turns, then straight up and straight down. */
-    private static final List<Direction> CONDENSER_TURNS =
+    /** Condenser nozzle and Releaser: the familiar clockwise quarter turns, then straight up and straight down. */
+    private static final List<Direction> SIX_WAY_TURNS =
             List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.UP, Direction.DOWN);
 
     public static boolean isWrench(ItemStack stack) {
@@ -45,7 +46,7 @@ public final class WrenchActions {
     }
 
     public static InteractionResult use(Level level, BlockPos clicked, Player player) {
-        BlockPos pos = ChamberStructure.resolve(level, clicked);
+        BlockPos pos = MultiblockPartBlock.resolve(level, clicked);
         BlockState state = level.getBlockState(pos);
         if (player.isSecondaryUseActive()) {
             if (level instanceof ServerLevel server) {
@@ -82,13 +83,13 @@ public final class WrenchActions {
 
     /** The state one wrench turn gives (the same state when it cannot turn); the Photon Analyzer previews it. */
     public static BlockState turned(BlockState state) {
-        if (state.getBlock() instanceof MirrorBlock) {
+        if (state.getBlock() instanceof AbstractMirrorBlock<?>) {
             Direction[] all = Direction.values();
-            return state.setValue(MirrorBlock.FACING, all[(state.getValue(MirrorBlock.FACING).ordinal() + 1) % all.length]);
+            return state.setValue(AbstractMirrorBlock.FACING, all[(state.getValue(AbstractMirrorBlock.FACING).ordinal() + 1) % all.length]);
         }
-        if (state.getBlock() instanceof PhotonCondenserBlock) {
-            int next = (CONDENSER_TURNS.indexOf(state.getValue(PhotonCondenserBlock.FACING)) + 1) % CONDENSER_TURNS.size();
-            return state.setValue(PhotonCondenserBlock.FACING, CONDENSER_TURNS.get(next));
+        if (state.hasProperty(BlockStateProperties.FACING)) {
+            int next = (SIX_WAY_TURNS.indexOf(state.getValue(BlockStateProperties.FACING)) + 1) % SIX_WAY_TURNS.size();
+            return state.setValue(BlockStateProperties.FACING, SIX_WAY_TURNS.get(next));
         }
         return state.rotate(Rotation.CLOCKWISE_90);
     }

@@ -1,0 +1,6 @@
+{
+  "parent": "photonfluxion:block/entangled_mirror/pitch",
+  "textures": {
+    "1": "photonfluxion:block/entangled_mirror/entangled_mirror_operation_idle"
+  }
+}

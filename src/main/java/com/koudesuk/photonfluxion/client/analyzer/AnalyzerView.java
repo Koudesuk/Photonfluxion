@@ -9,7 +9,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Orthographic camera of the Photon Analyzer view, in GUI coordinates. A point {@code p} of the scene (block
- * coordinates relative to the chamber) lands at
+ * coordinates relative to the root of its tab) lands at
  * {@code viewport center + pan + zoom * R(p - center)}, Y pointing up, where {@code R} is pitch about X after yaw
  * about Y. The renderer applies the same transform, so picking and drawing always agree.
  */

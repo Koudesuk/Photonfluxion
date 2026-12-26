@@ -21,8 +21,13 @@ Photonfluxion is a light-powered generator mod for Minecraft. Gather photons fro
 - **Photon Collector** – gathers photons from nearby light sources and fires a weak beam.
 - **Photon Condenser** – merges beams into one strong, steerable beam.
 - **Optical Mirror** – reflects beams in any direction.
+- **Entangled Mirror** – sends a beam to its twin, even in another dimension.
+- **Optical Shutter** – lets a beam through or stops it, controlled by redstone.
 - **Collision Chamber** – a 3×3×3 generator: collide beams inside it to make FE.
 - **Photon Activator** – activates Photonium Ingots and Optical Glasses in bulk.
+- **Photon Liquefier & Photon Releaser** – turn beams into Liquid Photon for tanks and pipes, and back.
+- **Hard Light Projector** – lays a road of light you can walk on.
+- **Photon Rider & Controller** – ride a beam from station to station as a ball of light.
 - **Photon Analyzer** – shows a whole generator in 3D and lets you fine-tune it.
 - **Photon Detector** – makes the invisible beams visible.
 - **Wrench** – turns machines and picks them up with their settings.

@@ -2,8 +2,8 @@ package com.koudesuk.photonfluxion.item;
 
 import java.util.function.Consumer;
 
-import com.koudesuk.photonfluxion.block.CollisionChamberPartBlock;
 import com.koudesuk.photonfluxion.block.MachineBlock;
+import com.koudesuk.photonfluxion.block.MultiblockPartBlock;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -39,7 +39,7 @@ public class WrenchItem extends Item {
     @Override
     public boolean doesSneakBypassUse(ItemStack stack, LevelReader level, BlockPos pos, Player player) {
         Block block = level.getBlockState(pos).getBlock();
-        return block instanceof MachineBlock<?> || block instanceof CollisionChamberPartBlock;
+        return block instanceof MachineBlock<?> || block instanceof MultiblockPartBlock;
     }
 
     @Override

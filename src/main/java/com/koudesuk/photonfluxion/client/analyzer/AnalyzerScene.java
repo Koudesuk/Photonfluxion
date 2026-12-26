@@ -52,10 +52,10 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * What the Photon Analyzer view draws, rebuilt from every snapshot. Coordinates are relative to the chamber, so the
- * floats the renderer uses stay small. Machines are drawn like in the world: the block model of their state, plus
- * their block entity renderer (mirror and nozzle angles) fed by a throw-away block entity loaded with the same client
- * data the world would send. Beams glow in the Photon Detector's colours and end in its markers, but stand still.
+ * What one tab of the Photon Analyzer view draws, rebuilt from every snapshot of it. Coordinates are relative to the root of
+ * the tab (the chamber, or an Entangled Mirror), so the floats the renderer uses stay small. Machines are drawn like in the
+ * world: the block model of their state, plus their block entity renderer (mirror and nozzle angles) fed by a throw-away
+ * block entity loaded with the same client data the world would send. Beams glow in the Photon Detector's colours and end in its markers, but stand still.
  */
 public final class AnalyzerScene {
     private static final int SELECTED = 0xFFFFFF;
@@ -66,7 +66,7 @@ public final class AnalyzerScene {
     /** Beams and outlines stay at least this many GUI pixels wide, however far it zooms out. */
     private static final float MIN_PIXELS = 0.8F;
 
-    /** One drawn block: its position relative to the chamber, its state and (for renderers) its block entity. */
+    /** One drawn block: its position relative to the root, its state and (for renderers) its block entity. */
     private record Entry(BlockPos world, BlockPos local, BlockState state, @Nullable BlockEntity blockEntity) {}
 
     private BlockPos origin = BlockPos.ZERO;
@@ -87,7 +87,7 @@ public final class AnalyzerScene {
     public void update(AnalyzerSnapshotPayload payload, HolderLookup.Provider registries) {
         this.last = payload;
         this.registries = registries;
-        origin = payload.chamber();
+        origin = payload.tab().root().pos();
         summary = payload.summary();
         List<Entry> next = new ArrayList<>(payload.blocks().size());
         Map<BlockPos, BlockEntity> kept = new HashMap<>();
@@ -197,6 +197,11 @@ public final class AnalyzerScene {
         return ready;
     }
 
+    /** Whether there is no machine to draw. */
+    public boolean empty() {
+        return entries.isEmpty();
+    }
+
     public BlockPos origin() {
         return origin;
     }
@@ -239,7 +244,7 @@ public final class AnalyzerScene {
         return -1;
     }
 
-    /** The machines, relative to the chamber: what the view frames (beams may run on far beyond them). */
+    /** The machines, relative to the root: what the view frames (beams may run on far beyond them). */
     public AABB bounds() {
         AABB box = new AABB(-1.0, -1.0, -1.0, 2.0, 2.0, 2.0);
         for (Entry entry : entries) {

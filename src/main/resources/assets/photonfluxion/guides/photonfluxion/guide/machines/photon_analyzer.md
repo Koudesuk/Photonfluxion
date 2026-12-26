@@ -39,9 +39,25 @@ Use the analyzer to open its full-screen view: the system on the left, the numbe
 * **Click** a machine or a beam to see its details; hovering shows a short summary.
 
 The system is the chamber, every beam meant for it (it ends in the chamber, or a crossing beam stopped it on the way),
-and upstream of those every beam meant for a condenser of the system, with the mirrors on the way. The analyzer
+and upstream of those every beam meant for a condenser of the system, with the mirrors and
+[Optical Shutters](optical_shutter.md) on the way. A [Photon Releaser](photon_releaser.md) brings the
+[Photon Liquefier](photon_liquefier.md) behind it. A beam out of an [Entangled Mirror](entangled_mirror.md) brings the
+other mirror and what feeds it, wherever that is (see Tabs below). The analyzer
 remembers every machine that has been part of the system: it stays in the view even when its beam no longer
-reaches the chamber, so you can pick it and turn it back. Only a machine that is gone is forgotten.
+reaches the chamber, so you can pick it and turn it back. A machine is forgotten when it is gone, or when the pair of
+Entangled Mirrors it stood behind is parted.
+
+## Tabs
+
+Two Entangled Mirrors in the same dimension and at most 150 blocks apart are shown in one view. If the other mirror is in
+**another dimension**, or further away, what feeds it gets a **tab** of its own above the view, named after the place. Tabs
+come and go by themselves with the pairs of the system.
+
+* **Click** a tab to turn to it. If there are too many to fit, the **wheel** moves the row.
+* Every tab works like the first: turn, move, zoom, pick and adjust. Each keeps its own camera and selection.
+* On the right it shows how much light comes in there, and at which mirror it goes on.
+* **Go to the other end**, on a picked Entangled Mirror, takes you to the other half of its pair, in whichever tab that is.
+* A tab in **red** has its mirror in chunks that are not loaded: no beam can pass, and nothing can be shown until they are.
 
 ## The numbers
 
@@ -62,8 +78,10 @@ a low margin misses after a small turn.
 
 Pick a machine and the panel shows the rows of its own screen and every control its screen has:
 
-* Mirror and Photon Condenser: yaw and pitch steps and Reset; the condenser also its redstone mode.
-* Photon Collector, Photon Condenser and Mirror: **Turn**, the same as a wrench.
+* Mirror, Entangled Mirror, Optical Shutter and Photon Condenser: yaw and pitch steps and Reset; the condenser also its
+  redstone mode.
+* Photon Collector, Photon Condenser, Photon Releaser, Photon Liquefier, Mirror and Entangled Mirror: **Turn**, the same
+  as a wrench.
 
 Adjusting is a **preview**: the machine and its beams change in the view at once (beams that would cross and
 annihilate show it, red part included), and the picked beam's numbers

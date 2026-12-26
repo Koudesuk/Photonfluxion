@@ -17,6 +17,8 @@ A beam is a straight ray traced through the world every 2 ticks, so changes are 
 * Blocks without collision (air, plants, torches...) let it through.
 * [Optical Glass](../optical_glass.md) lets it through without any loss, like every block in the tag
   `photonfluxion:beam_transparent` (only Optical Glass by default; a hook for modpacks).
+* An [Optical Shutter](../machines/optical_shutter.md) stops it, unless it has a redstone signal and it faces the
+  beam; then it lets the beam through without loss.
 * Unloaded chunks stop it.
 * Another condensed beam, outside a Collision Chamber: see *Crossing beams* below.
 
@@ -24,16 +26,18 @@ A beam is a straight ray traced through the world every 2 ticks, so changes are 
 
 | Beam | Range |
 | --- | --- |
-| Weak (Collector) | 16 blocks |
+| Weak (Collector, Photon Releaser) | 16 blocks |
 | Condensed, unpowered | 12 blocks |
 | Condensed, powered | 48 blocks |
+| Out of an [Entangled Mirror](../machines/entangled_mirror.md) | that of the machine that sent the beam, counted anew |
 
 The range is the total length of the path, reflections included.
 
 ## Reflections
 
 A mirror reflects beams hitting its front and blocks beams hitting its back. Each reflection keeps 95% of the
-flux, and at most 8 reflections are allowed.
+flux, and at most 8 reflections are allowed. An [Entangled Mirror](../machines/entangled_mirror.md) does not reflect: it
+passes the beam on to its twin, which also keeps 95%.
 
 ## Crossing beams
 
@@ -44,6 +48,8 @@ beams touch anywhere else, at any angle, they **annihilate** each other:
   gets nothing from it.
 * The meeting point throws sparks that burn living things within **1.5 blocks**: 4 damage and 4 seconds of fire
   every **2 seconds**, each time with a bursting sound. While the beams cross, the point crackles like a fire.
+* A Photonium Ingot and an Ender Pearl dropped there become two
+  [Entangled Photon Crystals](../machines/entangled_mirror.md) at the next burst.
 * The [Photon Detector](../tools/photon_detector.md) shows where each beam ends (a white-violet star), and its diagnostics say
   "Annihilated by a crossing beam".
 

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "#c:storage_blocks/photonium",
+    "D": "#c:gems/diamond",
+    "E": "#c:ender_pearls",
+    "O": "photonfluxion:optical_glass",
+    "R": "#c:storage_blocks/redstone"
+  },
+  "pattern": [
+    "OEO",
+    "EDE",
+    "BRB"
+  ],
+  "result": {
+    "id": "photonfluxion:photon_rider"
+  }
+}

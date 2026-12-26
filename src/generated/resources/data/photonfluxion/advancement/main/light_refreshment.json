@@ -1,0 +1,32 @@
+{
+  "parent": "photonfluxion:main/under_pressure",
+  "criteria": {
+    "light_refreshment": {
+      "conditions": {
+        "items": [
+          {
+            "items": "photonfluxion:liquid_photon_bucket"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.photonfluxion.light_refreshment.description"
+    },
+    "icon": {
+      "id": "photonfluxion:liquid_photon_bucket"
+    },
+    "title": {
+      "translate": "advancements.photonfluxion.light_refreshment.title"
+    }
+  },
+  "requirements": [
+    [
+      "light_refreshment"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

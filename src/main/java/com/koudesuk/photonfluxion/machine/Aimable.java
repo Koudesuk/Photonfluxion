@@ -3,8 +3,9 @@ package com.koudesuk.photonfluxion.machine;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Machines with a steerable axis: the Condenser nozzle (the beam leaves along it) and the Mirror (its
- * reflective normal). Everything that turns them (GUI, Detector, computers) goes through these methods.
+ * Machines with a steerable axis: the Condenser nozzle and the Entangled Mirror (the beam leaves along it), the Mirror (its
+ * reflective normal) and the Optical Shutter (beams pass along it). Everything that turns them (GUI, Detector, computers)
+ * goes through these methods.
  */
 public interface Aimable {
     Gimbal gimbal();
@@ -15,6 +16,6 @@ public interface Aimable {
     /** Sets the local angles (clamped by the gimbal) and syncs the change. */
     void setAngles(Angles angles);
 
-    /** Photon Detector quick aim: the outgoing beam leaves along the player's line of sight. */
-    void aimAlong(Vec3 look);
+    /** The point in its block that it turns about: beams leave from there, bounce there or pass through it. */
+    Vec3 aimPoint();
 }

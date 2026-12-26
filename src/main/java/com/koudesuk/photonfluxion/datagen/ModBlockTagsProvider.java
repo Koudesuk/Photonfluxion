@@ -23,10 +23,18 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
                 ModBlocks.PHOTON_COLLECTOR.get(),
                 ModBlocks.PHOTON_CONDENSER.get(),
                 ModBlocks.MIRROR.get(),
+                ModBlocks.ENTANGLED_MIRROR.get(),
                 ModBlocks.COLLISION_CHAMBER.get(),
                 ModBlocks.COLLISION_CHAMBER_PART.get(),
                 ModBlocks.PHOTON_ACTIVATOR.get(),
                 ModBlocks.PHOTON_ANALYZER.get(),
+                ModBlocks.PHOTON_LIQUEFIER.get(),
+                ModBlocks.PHOTON_RELEASER.get(),
+                ModBlocks.OPTICAL_SHUTTER.get(),
+                ModBlocks.HARD_LIGHT_PROJECTOR.get(),
+                ModBlocks.PHOTON_RIDER.get(),
+                ModBlocks.PHOTON_RIDER_PART.get(),
+                ModBlocks.RIDER_CONTROLLER.get(),
                 ModBlocks.PHOTONIUM_BLOCK.get());
         // Photonium Block: iron-block tier, beacon base, convention storage block
         tag(BlockTags.NEEDS_STONE_TOOL).add(ModBlocks.PHOTONIUM_BLOCK.get());
@@ -36,7 +44,8 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
         // beams pass through Optical Glass; modpacks / datapacks may add more. Optical Glass is deliberately in no
         // c:glass_blocks tag, so recipes taking "any glass" (ours included) never eat it
         tag(ModTags.BEAM_TRANSPARENT).add(ModBlocks.OPTICAL_GLASS.get());
-        // balancing hook for modpacks / datapacks, empty by default
-        tag(ModTags.LIGHT_SOURCE_BLACKLIST);
+        // Liquid Photon is made of photons, and hard light of Liquid Photon: gathering their glow would create them for free.
+        // Modpacks / datapacks may add more
+        tag(ModTags.LIGHT_SOURCE_BLACKLIST).add(ModBlocks.LIQUID_PHOTON.get(), ModBlocks.HARD_LIGHT.get());
     }
 }

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": "photonfluxion:photon_condenser",
+    "G": "#c:glass_blocks",
+    "P": "#c:ingots/photonium",
+    "R": "#c:storage_blocks/redstone",
+    "U": "#c:buckets/empty"
+  },
+  "pattern": [
+    "PUP",
+    "GCG",
+    "PRP"
+  ],
+  "result": {
+    "id": "photonfluxion:photon_liquefier"
+  }
+}

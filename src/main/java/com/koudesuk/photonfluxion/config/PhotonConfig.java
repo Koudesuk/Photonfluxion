@@ -218,8 +218,111 @@ public final class PhotonConfig {
             .comment("Seconds of FE/t history the generation stability is measured over")
             .defineInRange("stabilityWindow", 10, 1, 60);
     public static final ModConfigSpec.IntValue ANALYZER_MAX_MACHINES = B
-            .comment("Most machines one analyzer shows; the rest of a very large system is left out")
+            .comment("Most machines one tab of an analyzer shows; the rest of a very large system is left out")
             .defineInRange("analyzerMaxMachines", 256, 16, 1_024);
+
+    static {
+        B.pop().comment("Liquid Photon").push("liquidPhoton");
+    }
+
+    public static final ModConfigSpec.IntValue LIQUID_PHOTON_DISSIPATE_TICKS = B
+            .comment("Ticks Liquid Photon poured into the world takes to fade away (in 8 steps)")
+            .defineInRange("dissipateTicks", 100, 8, 72_000);
+    public static final ModConfigSpec.IntValue LIQUID_PHOTON_EFFECT_SECONDS = B
+            .comment("Seconds of Glowing and Night Vision for whoever touches Liquid Photon in the world")
+            .defineInRange("liquidPhotonEffectSeconds", 60, 1, 3_600);
+    public static final ModConfigSpec.IntValue PHOTONS_PER_MILLIBUCKET = B
+            .comment("Photons in 1 mB of Liquid Photon (a bucket holds 1000 mB). Changing it changes what all stored Liquid Photon is worth")
+            .defineInRange("photonsPerMillibucket", 100, 1, 1_000);
+
+    static {
+        B.pop().comment("Photon Liquefier: photons into Liquid Photon (uses FE) or back into photons (does not)",
+                "Names carry a liquefier prefix, since translations go by name").push("liquefier");
+    }
+
+    public static final ModConfigSpec.DoubleValue LIQUEFIER_EFFICIENCY = B
+            .comment("Fraction of the photons kept by each conversion, liquefying and restoring alike")
+            .defineInRange("liquefierEfficiency", 0.95, 0.01, 1.0);
+    public static final ModConfigSpec.IntValue LIQUEFIER_MAX_RATE = B
+            .comment("Maximum Photon/t converted, liquefying and restoring alike")
+            .defineInRange("liquefierMaxRate", 50_000, 1_000, 1_000_000);
+    public static final ModConfigSpec.IntValue LIQUEFIER_TANK_CAPACITY = B
+            .comment("Tank size in mB")
+            .defineInRange("liquefierTankCapacity", 16_000, 1_000, Integer.MAX_VALUE);
+    public static final ModConfigSpec.IntValue LIQUEFIER_ENERGY_PER_TICK = B
+            .comment("FE/t used while liquefying")
+            .defineInRange("liquefierEnergyPerTick", 2_000, 0, 1_000_000);
+    public static final ModConfigSpec.IntValue LIQUEFIER_ENERGY_CAPACITY = B
+            .comment("Internal FE buffer (one second of liquefying by default)")
+            .defineInRange("liquefierEnergyCapacity", 40_000, 1, Integer.MAX_VALUE);
+    public static final ModConfigSpec.IntValue LIQUEFIER_MAX_ENERGY_INPUT = B
+            .comment("Maximum FE/t accepted from cables")
+            .defineInRange("liquefierMaxEnergyInput", 4_000, 1, Integer.MAX_VALUE);
+
+    static {
+        B.pop().comment("Photon Releaser: sends photons restored from Liquid Photon off as a weak beam").push("releaser");
+    }
+
+    public static final ModConfigSpec.IntValue RELEASER_MAX_OUTPUT = B
+            .comment("Highest output (Photon/t) one releaser can be set to")
+            .defineInRange("releaserMaxOutput", 4_000, 1, 1_000_000);
+    public static final ModConfigSpec.IntValue RELEASER_PHOTON_BUFFER = B
+            .comment("Photons one releaser holds; it takes no more Liquid Photon while they would not fit")
+            .defineInRange("releaserPhotonBuffer", 100_000, 1_000, Integer.MAX_VALUE);
+    public static final ModConfigSpec.IntValue RELEASER_BEAM_RANGE = B
+            .comment("Range (blocks) of the weak output beam")
+            .defineInRange("releaserBeamRange", 16, 1, 128);
+
+    static {
+        B.pop().comment("Hard Light Projector: lays a road of hard light ahead of it, round mirrors as well, using Liquid Photon and FE").push("projector");
+    }
+
+    public static final ModConfigSpec.IntValue PROJECTOR_RANGE = B
+            .comment("Longest road (blocks), mirrors included")
+            .defineInRange("projectorRange", 32, 1, 128);
+    public static final ModConfigSpec.IntValue PROJECTOR_ROAD_WIDTH = B
+            .comment("Width (blocks) of the road and of the platforms around mirrors; a wider road costs no more")
+            .defineInRange("projectorRoadWidth", 3, 1, 9);
+    public static final ModConfigSpec.IntValue PROJECTOR_LAY_TICKS = B
+            .comment("Ticks until a road is laid from the projector to its end, and until it has faded away again from its end")
+            .defineInRange("projectorLayTicks", 40, 10, 1_200);
+    public static final ModConfigSpec.DoubleValue PROJECTOR_LIQUID_USE = B
+            .comment("mB of Liquid Photon used every second per block of road")
+            .defineInRange("projectorLiquidUse", 1.0, 0.0, 1_000.0);
+    public static final ModConfigSpec.IntValue PROJECTOR_TANK_CAPACITY = B
+            .comment("Tank size in mB")
+            .defineInRange("projectorTankCapacity", 16_000, 1_000, Integer.MAX_VALUE);
+    public static final ModConfigSpec.IntValue PROJECTOR_ENERGY_PER_TICK = B
+            .comment("FE/t used while projecting, however long the road is")
+            .defineInRange("projectorEnergyPerTick", 80, 0, 1_000_000);
+    public static final ModConfigSpec.IntValue PROJECTOR_ENERGY_CAPACITY = B
+            .comment("Internal FE buffer")
+            .defineInRange("projectorEnergyCapacity", 10_000, 1, Integer.MAX_VALUE);
+    public static final ModConfigSpec.IntValue PROJECTOR_MAX_ENERGY_INPUT = B
+            .comment("Maximum FE/t accepted from cables")
+            .defineInRange("projectorMaxEnergyInput", 1_000, 1, Integer.MAX_VALUE);
+
+    static {
+        B.pop().comment("Photon Rider: platforms joined by beams; a redstone pulse or a Photon Rider Controller sends everybody on one down the beam").push("rider");
+    }
+
+    public static final ModConfigSpec.IntValue RIDER_SPEED = B
+            .comment("Top speed of riders on the beam (blocks per second)")
+            .defineInRange("riderSpeed", 300, 10, 10_000);
+    public static final ModConfigSpec.IntValue RIDER_ACCELERATION_TICKS = B
+            .comment("Ticks riders take to reach that speed from a standstill (0 = at once)")
+            .defineInRange("riderAccelerationTicks", 20, 0, 200);
+    public static final ModConfigSpec.IntValue RIDER_MORPH_TICKS = B
+            .comment("Ticks riders take to turn into a ball of light before the beam, and again to turn back after it")
+            .defineInRange("riderMorphTicks", 24, 2, 200);
+
+    static {
+        B.pop().comment("Entangled Mirror: a beam that hits one mirror of a pair leaves the other, in any dimension").push("entangledMirror");
+    }
+
+    public static final ModConfigSpec.DoubleValue ENTANGLED_MIRROR_LOSS = B
+            .comment("Fraction of the flux lost on the way from one mirror to the other")
+            .defineInRange("entangledMirrorLoss", 0.05, 0.0, 1.0);
 
     static {
         B.pop();

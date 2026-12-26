@@ -1,0 +1,6 @@
+{
+  "parent": "photonfluxion:block/optical_shutter",
+  "textures": {
+    "1": "photonfluxion:block/optical_shutter/optical_shutter_operation_idle"
+  }
+}

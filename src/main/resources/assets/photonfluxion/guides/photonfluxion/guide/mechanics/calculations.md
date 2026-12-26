@@ -219,3 +219,28 @@ time = max(4, 8,000 × cost / flux)        ticks
 operation ends in its 7th tick, **0.35 s** for 27 ingots. Beams above 2,000 Photon/t hit the 4 tick limit;
 the photons beyond it fill the activator's 20,000 photon buffer, which keeps it working at 100 Photon/t (4 s per
 operation) while the beam is missing.
+
+## 10. Liquid Photon
+
+1 mB of [Liquid Photon](../liquid_photon.md) is worth 100 photons. Each way keeps 95%:
+
+```
+liquefying:  mB      = photons × 0.95 / 100
+restoring:   photons = mB × 100 × 0.95
+```
+
+There and back keeps 0.95 × 0.95 = **90.25%**. Parts of a mB are kept for the next tick, not lost.
+
+**Example**: a [Photon Liquefier](../machines/photon_liquefier.md) takes 1,200 Photon/t from a collector. It
+makes 11.4 mB/t and fills its 16,000 mB tank in about 70 seconds, using 2,000 FE/t. The full tank gives back 1,520,000
+photons: a [Photon Releaser](../machines/photon_releaser.md) sends out up to 4,000 Photon/t of them.
+
+## 11. Entangled Mirrors
+
+What leaves the other [Entangled Mirror](../machines/entangled_mirror.md) is 95% of what arrives at the first one:
+
+```
+sent on = floor(arriving × 0.95)        Photon/t
+```
+
+Mirrors on either side count as in section 5.

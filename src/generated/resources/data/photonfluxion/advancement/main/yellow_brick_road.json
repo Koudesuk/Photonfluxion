@@ -1,0 +1,25 @@
+{
+  "parent": "photonfluxion:main/light_refreshment",
+  "criteria": {
+    "yellow_brick_road": {
+      "trigger": "photonfluxion:road_projected"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.photonfluxion.yellow_brick_road.description"
+    },
+    "icon": {
+      "id": "photonfluxion:hard_light_projector"
+    },
+    "title": {
+      "translate": "advancements.photonfluxion.yellow_brick_road.title"
+    }
+  },
+  "requirements": [
+    [
+      "yellow_brick_road"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

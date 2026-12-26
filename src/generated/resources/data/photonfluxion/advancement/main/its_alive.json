@@ -1,5 +1,5 @@
 {
-  "parent": "photonfluxion:main/photon_collider",
+  "parent": "photonfluxion:main/under_pressure",
   "criteria": {
     "its_alive": {
       "conditions": {
@@ -15,7 +15,7 @@
       "translate": "advancements.photonfluxion.its_alive.description"
     },
     "icon": {
-      "id": "minecraft:lightning_rod"
+      "id": "photonfluxion:collision_chamber"
     },
     "title": {
       "translate": "advancements.photonfluxion.its_alive.title"

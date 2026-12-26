@@ -1,0 +1,6 @@
+{
+  "parent": "photonfluxion:block/hard_light_projector",
+  "textures": {
+    "1": "photonfluxion:block/hard_light_projector/hard_light_projector_operation_idle"
+  }
+}

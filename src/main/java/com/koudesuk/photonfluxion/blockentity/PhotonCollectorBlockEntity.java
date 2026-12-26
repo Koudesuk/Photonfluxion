@@ -71,13 +71,13 @@ public class PhotonCollectorBlockEntity extends BeamEmitterBlockEntity {
     public void serverTick(ServerLevel level) {
         LightSourceLedger ledger = LightSourceLedger.of(level);
         long time = level.getGameTime();
-        int interval = PhotonConfig.COLLECTOR_SCAN_INTERVAL.getAsInt();
-        if ((time + Math.floorMod(worldPosition.hashCode(), interval)) % interval == 0) {
+        if (isDue(time, PhotonConfig.COLLECTOR_SCAN_INTERVAL.getAsInt())) {
             ledger.update(worldPosition, LightScanner.scan(level, worldPosition));
         }
-        sources = ledger.sourceCount(worldPosition);
-        shared = ledger.isShared(worldPosition);
-        rate = Math.min(PhotonConfig.COLLECTOR_MAX_RATE.getAsInt(), ledger.rate(worldPosition) * PhotonConfig.COLLECTOR_EFFICIENCY.get());
+        LightSourceLedger.Share share = ledger.share(worldPosition);
+        sources = share.sources();
+        shared = share.isShared();
+        rate = Math.min(PhotonConfig.COLLECTOR_MAX_RATE.getAsInt(), share.rate() * PhotonConfig.COLLECTOR_EFFICIENCY.get());
 
         long capacity = PhotonConfig.COLLECTOR_BUFFER.getAsInt();
         long before = buffer;
@@ -95,7 +95,7 @@ public class PhotonCollectorBlockEntity extends BeamEmitterBlockEntity {
                 : buffer >= capacity ? MachineStatus.BUFFER_FULL
                 : MachineStatus.COLLECTING;
         if (buffer != before) {
-            setChanged();
+            touch();
         }
         if (time % 10 == 0) {
             // working = photons still flowing in; a full buffer with nowhere to send them is idle

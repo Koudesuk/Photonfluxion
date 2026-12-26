@@ -31,6 +31,17 @@ navigation:
 光路建好之後，[光子活化器](machines/photon_activator.md)可以用一道光子束加上 FE，搭配管線大量活化光子錠，也能製作讓光子束無損穿過的[光學玻璃](optical_glass.md)。想調校整座發電系統時，
 [光子分析儀](machines/photon_analyzer.md)會以 3D 顯示一座光子對撞室與所有供應它的機器及各項數據，並能在同一個畫面直接調整。
 
+## 光的更多用途
+
+* 儲存光子：[光子液化器](machines/photon_liquefier.md)把光子束變成可以存進儲槽、用管線輸送的
+[液態光子](liquid_photon.md)，[光子釋放器](machines/photon_releaser.md)再把它變回光子束。
+* 使用紅石控制光子束通過：[光閘](machines/optical_shutter.md)。
+* 把光子束送到任何地方：[糾纏鏡](machines/entangled_mirror.md)。
+* 走在光上：[硬光投影器](machines/hard_light_projector.md)。
+* 搭乘光子束旅行：[乘光台](machines/photon_rider.md)，搭配[乘光台控制器](machines/photon_rider_controller.md)選擇站點。
+
+## 工具
+
 光子束是看不見的。手持[光子偵測器](tools/photon_detector.md)即可看見光子束，它也能幫你自動調整反射鏡。
 [扳手](tools/wrench.md)可以旋轉機器，或不破壞地直接收回機器。
 

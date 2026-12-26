@@ -4,6 +4,7 @@ import com.koudesuk.photonfluxion.Photonfluxion;
 import com.koudesuk.photonfluxion.menu.MachineMenu;
 import com.koudesuk.photonfluxion.menu.PhotonActivatorMenu;
 import com.koudesuk.photonfluxion.menu.PhotonAnalyzerMenu;
+import com.koudesuk.photonfluxion.menu.RiderControllerMenu;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
@@ -23,6 +24,10 @@ public final class ModMenus {
     /** The Photon Analyzer's full-screen view; its contents arrive as snapshots, not data slots. */
     public static final DeferredHolder<MenuType<?>, MenuType<PhotonAnalyzerMenu>> PHOTON_ANALYZER =
             MENUS.register("photon_analyzer", () -> IMenuTypeExtension.create(PhotonAnalyzerMenu::fromNetwork));
+
+    /** The Photon Rider Controller's list of stations also comes by itself, not in data slots. */
+    public static final DeferredHolder<MenuType<?>, MenuType<RiderControllerMenu>> RIDER_CONTROLLER =
+            MENUS.register("photon_rider_controller", () -> IMenuTypeExtension.create(RiderControllerMenu::fromNetwork));
 
     private ModMenus() {}
 }

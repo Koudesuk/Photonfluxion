@@ -23,6 +23,19 @@ public final class ModCapabilities {
                 (activator, side) -> activator.energyFor(side));
         event.registerBlockEntity(Capabilities.Item.BLOCK, ModBlockEntities.PHOTON_ACTIVATOR.get(),
                 (activator, side) -> activator.itemsFor(side));
+        // Liquefier: FE on every side; Liquid Photon on the faces its port configuration opens, the way its mode allows
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlockEntities.PHOTON_LIQUEFIER.get(),
+                (liquefier, side) -> liquefier.energy());
+        event.registerBlockEntity(Capabilities.Fluid.BLOCK, ModBlockEntities.PHOTON_LIQUEFIER.get(),
+                (liquefier, side) -> liquefier.pipesFor(side));
+        // Releaser: Liquid Photon through its back, opposite to the beam
+        event.registerBlockEntity(Capabilities.Fluid.BLOCK, ModBlockEntities.PHOTON_RELEASER.get(),
+                (releaser, side) -> side == releaser.inputSide() ? releaser.input() : null);
+        // Hard Light Projector: Liquid Photon and FE, each through the faces the player opens for it, never the front
+        event.registerBlockEntity(Capabilities.Fluid.BLOCK, ModBlockEntities.HARD_LIGHT_PROJECTOR.get(),
+                (projector, side) -> projector.liquidFor(side));
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, ModBlockEntities.HARD_LIGHT_PROJECTOR.get(),
+                (projector, side) -> projector.energyFor(side));
         // optional: CC: Tweaked computers can read and steer machines
         if (ModList.get().isLoaded("computercraft")) {
             ComputerCraftCompat.register(event);

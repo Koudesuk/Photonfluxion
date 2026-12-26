@@ -31,6 +31,10 @@ public class RoundedButton extends Button {
     protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
         int tint = !active ? DISABLED : isHoveredOrFocused() ? HOVER : IDLE;
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITE, getX(), getY(), getWidth(), getHeight(), ARGB.color(alpha, tint));
+        extractInside(graphics);
         extractDefaultLabel(graphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));
     }
+
+    /** Drawn between the frame and the label. */
+    protected void extractInside(GuiGraphicsExtractor graphics) {}
 }

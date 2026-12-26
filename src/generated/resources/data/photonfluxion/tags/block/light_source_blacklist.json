@@ -1,3 +1,6 @@
 {
-  "values": []
+  "values": [
+    "photonfluxion:liquid_photon",
+    "photonfluxion:hard_light"
+  ]
 }

@@ -10,6 +10,7 @@ import com.koudesuk.photonfluxion.Photonfluxion;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -20,16 +21,18 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Server -> the player with a Photon Analyzer open: everything its view shows about one Collision Chamber system.
- * Positions are world positions; {@link #containerId} ties it to the open menu.
+ * Server -> the player with a Photon Analyzer open: everything its view shows about one tab of a Collision Chamber system.
+ * Positions are world positions in the dimension of that tab; {@link #containerId} ties it to the open menu.
  *
+ * @param tabs     every tab there is, the chamber's own first
+ * @param open     which of them the rest is about
  * @param blocks   what to draw: every machine (with its block entity data, for the moving parts) and the
  *                 chamber's 27 cells
  * @param machines each machine's screen values ({@code menuValue} layout of its kind), for the side panel
  * @param beams    every beam of the system (with a preview: as they would go, where that differs)
  * @param preview  the beams show unsaved settings of one machine; everything else is the real state
  */
-public record AnalyzerSnapshotPayload(int containerId, BlockPos chamber, Summary summary, List<SceneBlock> blocks,
+public record AnalyzerSnapshotPayload(int containerId, List<Tab> tabs, int open, Summary summary, List<SceneBlock> blocks,
         List<Machine> machines, List<Beam> beams, boolean preview) implements CustomPacketPayload {
     public static final Type<AnalyzerSnapshotPayload> TYPE = new Type<>(Photonfluxion.id("analyzer_snapshot"));
     public static final StreamCodec<RegistryFriendlyByteBuf, AnalyzerSnapshotPayload> STREAM_CODEC =
@@ -40,8 +43,26 @@ public record AnalyzerSnapshotPayload(int containerId, BlockPos chamber, Summary
     private static final StreamCodec<ByteBuf, BlockState> BLOCK_STATE = ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY);
 
     /**
-     * The system as a whole. {@code stability} is 0..1000 or -1 without generation; {@code emitted} and {@code lost}
-     * add up every beam of the system (photons sent, photons that never arrived).
+     * One part of the system that is shown by itself. {@code root}: where its light comes in, the chamber or an Entangled
+     * Mirror. {@code exit}: the other mirror of that pair, and {@code parent} the number of the tab that one is in; null
+     * and -1 for the chamber's. {@code status}: of the analyzer for the chamber's tab, else of the mirror at the root.
+     */
+    public record Tab(GlobalPos root, @Nullable GlobalPos exit, int parent, int status) {
+        void write(RegistryFriendlyByteBuf buf) {
+            buf.writeGlobalPos(root);
+            buf.writeNullable(exit, (b, pos) -> b.writeGlobalPos(pos));
+            buf.writeVarInt(parent);
+            buf.writeVarInt(status);
+        }
+
+        static Tab read(RegistryFriendlyByteBuf buf) {
+            return new Tab(buf.readGlobalPos(), buf.readNullable(b -> b.readGlobalPos()), buf.readVarInt(), buf.readVarInt());
+        }
+    }
+
+    /**
+     * The chamber's numbers. {@code stability} is 0..1000 or -1 without generation; {@code emitted} and {@code lost}
+     * add up every beam of the open tab (photons sent, photons that never arrived).
      */
     public record Summary(int analyzerStatus, int chamberStatus, int condensedBeams, int weakBeams, long input, long collided,
             int generated, int averageGeneration, int energy, int capacity, int stability, long emitted, long lost) {
@@ -134,9 +155,15 @@ public record AnalyzerSnapshotPayload(int containerId, BlockPos chamber, Summary
         }
     }
 
+    /** The tab this is about. */
+    public Tab tab() {
+        return tabs.get(open);
+    }
+
     private void write(RegistryFriendlyByteBuf buf) {
         buf.writeVarInt(containerId);
-        buf.writeBlockPos(chamber);
+        writeList(buf, tabs, Tab::write);
+        buf.writeVarInt(open);
         summary.write(buf);
         writeList(buf, blocks, SceneBlock::write);
         writeList(buf, machines, Machine::write);
@@ -145,7 +172,13 @@ public record AnalyzerSnapshotPayload(int containerId, BlockPos chamber, Summary
     }
 
     private static AnalyzerSnapshotPayload read(RegistryFriendlyByteBuf buf) {
-        return new AnalyzerSnapshotPayload(buf.readVarInt(), buf.readBlockPos(), Summary.read(buf),
+        int containerId = buf.readVarInt();
+        List<Tab> tabs = readList(buf, Tab::read);
+        int open = buf.readVarInt();
+        if (open < 0 || open >= tabs.size()) {
+            throw new IllegalArgumentException("Analyzer snapshot of tab " + open + " of " + tabs.size());
+        }
+        return new AnalyzerSnapshotPayload(containerId, tabs, open, Summary.read(buf),
                 readList(buf, SceneBlock::read), readList(buf, Machine::read), readList(buf, Beam::read), buf.readBoolean());
     }
 

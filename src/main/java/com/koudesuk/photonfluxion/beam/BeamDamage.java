@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 
+import com.koudesuk.photonfluxion.block.RiderStructure;
 import com.koudesuk.photonfluxion.compat.claims.ClaimProtection;
 import com.koudesuk.photonfluxion.config.PhotonConfig;
 import com.koudesuk.photonfluxion.registry.ModDamageTypes;
@@ -37,9 +38,10 @@ public final class BeamDamage {
         for (int i = 0; i + 1 < points.size(); i++) {
             Vec3 a = points.get(i);
             Vec3 b = points.get(i + 1);
-            for (Entity entity : level.getEntities((Entity) null, new AABB(a, b).inflate(0.5), BeamDamage::burnable)) {
-                if (!done.contains(entity) && entity.getBoundingBox().clip(a, b).isPresent() && mayBurn(level, entity, owner)) {
-                    done.add(entity);
+            // the box around a long slanting leg is mostly not beam: what the beam misses is out before anything else is asked
+            for (Entity entity : level.getEntities((Entity) null, new AABB(a, b).inflate(0.5),
+                    e -> e instanceof LivingEntity && e.getBoundingBox().clip(a, b).isPresent() && burnable(e))) {
+                if (mayBurn(level, entity, owner) && done.add(entity)) {
                     burn(level, entity);
                 }
             }
@@ -59,8 +61,9 @@ public final class BeamDamage {
         }
     }
 
+    /** Living things, unless they stand on a Photon Rider: the beam that leaves from there crosses the platform. */
     private static boolean burnable(Entity entity) {
-        return entity instanceof LivingEntity && entity.isAlive();
+        return entity instanceof LivingEntity && entity.isAlive() && !RiderStructure.shelters(entity.level(), entity.blockPosition());
     }
 
     private static boolean mayBurn(ServerLevel level, Entity entity, @Nullable UUID owner) {

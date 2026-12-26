@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": "#c:storage_blocks/photonium",
+    "D": "#c:gems/diamond",
+    "G": "#c:glass_blocks",
+    "O": "photonfluxion:optical_glass",
+    "R": "#c:storage_blocks/redstone"
+  },
+  "pattern": [
+    " O ",
+    "GDG",
+    "BRB"
+  ],
+  "result": {
+    "id": "photonfluxion:hard_light_projector"
+  }
+}

@@ -7,32 +7,36 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 import com.koudesuk.photonfluxion.blockentity.MachineBlockEntity;
-import com.koudesuk.photonfluxion.blockentity.MirrorBlockEntity;
+import com.koudesuk.photonfluxion.blockentity.MirrorMachine;
 import com.koudesuk.photonfluxion.machine.Aimable;
 import com.koudesuk.photonfluxion.machine.Angles;
+import com.koudesuk.photonfluxion.registry.ModFluids;
 
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.IPeripheral;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
 /**
- * CC: Tweaked peripheral for every machine (chamber parts expose their controller). Type
- * {@code photonfluxion_<kind>}. All functions run on the server thread.
+ * CC: Tweaked peripheral for every machine (the parts of a chamber or a Photon Rider expose the whole). Type
+ * {@code photonfluxion_<kind>}. All functions run on the server thread. Some machines add their own in a subclass.
  * <pre>
- * getKind()        -> "collector" | "condenser" | "mirror" | "chamber"
+ * getKind()        -> "collector" | "condenser" | "mirror" | "chamber" | ... (MachineKind)
  * getStatus()      -> status id, e.g. "firing_powered"
  * getDiagnostics() -> the Photon Detector lines as plain text
  * getEnergy()      -> { stored, capacity } or nil for machines without FE
- * getAngles()      -> { yaw, pitch } (Condenser, Mirror)
+ * getLiquid()      -> { stored, capacity } in mB of Liquid Photon, or nil for machines without a tank
+ * getAngles()      -> { yaw, pitch } (Condenser, mirrors, Shutter)
  * setAngles(y, p)  -> turns the machine (clamped to its limits); returns the angles actually set
- * getRedstoneSteps()       -> { yaw, pitch }: Mirror degrees per redstone level (0 = ignores redstone)
+ * getRedstoneSteps()       -> { yaw, pitch }: degrees a mirror turns per redstone level (0 = ignores redstone)
  * setRedstoneSteps(y, p)   -> sets them (clamped to -24..24); returns the steps actually set
  * </pre>
  */
-public final class MachinePeripheral implements IPeripheral {
+public class MachinePeripheral implements IPeripheral {
     private final MachineBlockEntity machine;
 
     public MachinePeripheral(MachineBlockEntity machine) {
@@ -79,7 +83,20 @@ public final class MachinePeripheral implements IPeripheral {
             return null;
         }
         EnergyHandler energy = machine.getLevel().getCapability(Capabilities.Energy.BLOCK, machine.getBlockPos(), null);
-        return energy == null ? null : Map.of("stored", energy.getAmountAsLong(), "capacity", energy.getCapacityAsLong());
+        return energy == null ? null : stored(energy.getAmountAsLong(), energy.getCapacityAsLong());
+    }
+
+    @LuaFunction(mainThread = true)
+    public final @Nullable Map<String, Object> getLiquid() {
+        if (machine.getLevel() == null) {
+            return null;
+        }
+        ResourceHandler<FluidResource> tank = machine.getLevel().getCapability(Capabilities.Fluid.BLOCK, machine.getBlockPos(), null);
+        return tank == null ? null : stored(tank.getAmountAsLong(0), tank.getCapacityAsLong(0, FluidResource.of(ModFluids.LIQUID_PHOTON.get())));
+    }
+
+    static Map<String, Object> stored(long stored, long capacity) {
+        return Map.of("stored", stored, "capacity", capacity);
     }
 
     @LuaFunction(mainThread = true)
@@ -96,7 +113,7 @@ public final class MachinePeripheral implements IPeripheral {
 
     @LuaFunction(mainThread = true)
     public final Map<String, Object> getRedstoneSteps() throws LuaException {
-        MirrorBlockEntity mirror = mirror();
+        MirrorMachine mirror = mirror();
         return Map.of("yaw", mirror.yawStep(), "pitch", mirror.pitchStep());
     }
 
@@ -107,11 +124,11 @@ public final class MachinePeripheral implements IPeripheral {
         return getRedstoneSteps();
     }
 
-    private MirrorBlockEntity mirror() throws LuaException {
-        if (machine instanceof MirrorBlockEntity mirror) {
+    private MirrorMachine mirror() throws LuaException {
+        if (machine instanceof MirrorMachine mirror) {
             return mirror;
         }
-        throw new LuaException("Only a Mirror has redstone steps");
+        throw new LuaException("Only mirrors have redstone steps");
     }
 
     private Aimable aimable() throws LuaException {

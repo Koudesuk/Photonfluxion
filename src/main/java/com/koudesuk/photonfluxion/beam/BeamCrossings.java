@@ -4,14 +4,19 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.stream.IntStream;
 
 import org.jspecify.annotations.Nullable;
 
 import com.koudesuk.photonfluxion.blockentity.BeamEmitterBlockEntity;
+import com.koudesuk.photonfluxion.blockentity.LoadedChunks;
 import com.koudesuk.photonfluxion.compat.claims.ClaimProtection;
 import com.koudesuk.photonfluxion.config.PhotonConfig;
+import com.koudesuk.photonfluxion.item.EntangledCrystalItem;
 import com.koudesuk.photonfluxion.registry.ModSounds;
 import com.koudesuk.photonfluxion.registry.ModTriggers;
 
@@ -21,6 +26,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -52,36 +59,55 @@ public final class BeamCrossings {
         }
     }
 
-    /** The legs of one path, the box around them grown by {@link #TOUCH}, and the owner of the beam. */
-    private record Shape(List<Leg> legs, AABB bounds, @Nullable UUID owner) {}
-
-    private record Beam(BeamEmitterBlockEntity emitter, Shape shape) {}
+    /** The legs of one path and the box around them, grown by {@link #TOUCH}. */
+    private record Shape(List<Leg> legs, AABB bounds) {}
 
     /** Beams {@code a} and {@code b} touch at {@code point}, {@code atA} and {@code atB} along their paths. */
     private record Meeting(int a, int b, double atA, double atB, Vec3 point) {}
+
+    /** Where the beams of a level touch. An emitter keeps its path until it is another one, so this is good while all are the same. */
+    private record Scene(List<BeamPath> paths, List<Meeting> touches) {
+        static final Scene EMPTY = new Scene(List.of(), List.of());
+
+        boolean shows(List<BeamPath> now) {
+            if (now.size() != paths.size()) {
+                return false;
+            }
+            for (int i = 0; i < now.size(); i++) {
+                if (now.get(i) != paths.get(i)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
+    private static final Map<Level, Scene> SCENES = new WeakHashMap<>();
 
     public static void onLevelTick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
-        List<Beam> beams = new ArrayList<>();
+        List<BeamEmitterBlockEntity> beams = new ArrayList<>();
+        List<BeamPath> paths = new ArrayList<>();
         for (BeamEmitterBlockEntity emitter : ActiveBeams.in(level)) {
             BeamPath traced = emitter.tracedPath();
             boolean live = traced != null && emitter.beamKind() == BeamKind.CONDENSED && emitter.emittedFlux() > 0;
             if (live && PhotonConfig.BEAM_CROSSING_ENABLED.getAsBoolean()) {
-                beams.add(beam(emitter, traced));
+                beams.add(emitter);
+                paths.add(traced);
             } else {
                 emitter.cutBeamAt(Double.POSITIVE_INFINITY);
             }
         }
-        List<Meeting> meetings = meetings(level, beams.stream().map(Beam::shape).toList());
+        List<Meeting> meetings = meetings(level, touches(level, paths), beams.stream().map(BeamEmitterBlockEntity::owner).toList());
         double[] cut = resolve(beams.size(), meetings);
         for (int i = 0; i < beams.size(); i++) {
-            beams.get(i).emitter().cutBeamAt(cut[i]);
+            beams.get(i).cutBeamAt(cut[i]);
         }
         for (Meeting m : meetings) {
             if (cut[m.a()] == m.atA() && cut[m.b()] == m.atB()) {
-                sparks(level, m.point(), beams.get(m.a()).emitter(), beams.get(m.b()).emitter());
+                sparks(level, m.point(), beams.get(m.a()), beams.get(m.b()));
             }
         }
     }
@@ -97,18 +123,20 @@ public final class BeamCrossings {
             Arrays.fill(none, Double.POSITIVE_INFINITY);
             return none;
         }
-        List<Shape> shapes = new ArrayList<>(paths.size());
-        for (int i = 0; i < paths.size(); i++) {
-            shapes.add(shape(paths.get(i), owners.get(i)));
+        return resolve(paths.size(), meetings(level, touches(paths), owners));
+    }
+
+    /** The same as the last time for as long as no beam comes, goes or takes another way. */
+    private static List<Meeting> touches(ServerLevel level, List<BeamPath> paths) {
+        Scene scene = SCENES.getOrDefault(level, Scene.EMPTY);
+        if (!scene.shows(paths)) {
+            scene = new Scene(paths, touches(paths));
+            SCENES.put(level, scene);
         }
-        return resolve(paths.size(), meetings(level, shapes));
+        return scene.touches();
     }
 
-    private static Beam beam(BeamEmitterBlockEntity emitter, BeamPath path) {
-        return new Beam(emitter, shape(path, emitter.owner()));
-    }
-
-    private static Shape shape(BeamPath path, @Nullable UUID owner) {
+    private static Shape shape(BeamPath path) {
         List<Vec3> points = path.points();
         List<Leg> legs = new ArrayList<>();
         AABB bounds = new AABB(points.getFirst(), points.getFirst());
@@ -121,44 +149,46 @@ public final class BeamCrossings {
             bounds = bounds.minmax(new AABB(a, b));
             offset += length;
         }
-        return new Shape(legs, bounds.inflate(TOUCH), owner);
+        return new Shape(legs, bounds.inflate(TOUCH));
+    }
+
+    /** The touches that count, for beams of these owners. */
+    private static List<Meeting> meetings(ServerLevel level, List<Meeting> touches, List<@Nullable UUID> owners) {
+        List<Meeting> meetings = new ArrayList<>(touches);
+        meetings.removeIf(m -> !counts(level, BlockPos.containing(m.point()), owners.get(m.a()), owners.get(m.b())));
+        return meetings;
     }
 
     /**
-     * Every meeting of every pair of beams. Sweep and prune: with the beams sorted by the west edge of their box, the
+     * Every place where two of these paths touch. Sweep and prune: with the beams sorted by the west edge of their box, the
      * pairs worth testing for {@code a} are the ones that start before its box ends, so beams of far apart bases (a
      * whole server's in one level) are never compared at all.
      */
-    private static List<Meeting> meetings(ServerLevel level, List<Shape> beams) {
+    private static List<Meeting> touches(List<BeamPath> paths) {
+        List<Shape> beams = paths.stream().map(BeamCrossings::shape).toList();
         int[] order = IntStream.range(0, beams.size()).boxed()
                 .sorted(Comparator.comparingDouble(i -> beams.get(i).bounds().minX))
                 .mapToInt(Integer::intValue)
                 .toArray();
-        List<Meeting> meetings = new ArrayList<>();
+        List<Meeting> touches = new ArrayList<>();
         for (int i = 0; i < order.length; i++) {
             AABB box = beams.get(order[i]).bounds();
             for (int j = i + 1; j < order.length && beams.get(order[j]).bounds().minX <= box.maxX; j++) {
                 if (box.intersects(beams.get(order[j]).bounds())) {
-                    meet(level, order[i], order[j], beams, meetings);
+                    touch(order[i], order[j], beams, touches);
                 }
             }
         }
-        return meetings;
+        return touches;
     }
 
-    /** Adds the meetings of beams {@code a} and {@code b}: every pair of their legs that comes within {@link #TOUCH}. */
-    private static void meet(ServerLevel level, int a, int b, List<Shape> beams, List<Meeting> meetings) {
-        Shape sa = beams.get(a);
-        Shape sb = beams.get(b);
-        for (Leg la : sa.legs()) {
-            for (Leg lb : sb.legs()) {
+    /** Adds where beams {@code a} and {@code b} touch: every pair of their legs that comes within {@link #TOUCH}. */
+    private static void touch(int a, int b, List<Shape> beams, List<Meeting> touches) {
+        for (Leg la : beams.get(a).legs()) {
+            for (Leg lb : beams.get(b).legs()) {
                 double[] st = approach(la, lb);
-                if (st == null) {
-                    continue;
-                }
-                Vec3 point = la.at(st[0]).add(lb.at(st[1])).scale(0.5);
-                if (counts(level, BlockPos.containing(point), sa.owner(), sb.owner())) {
-                    meetings.add(new Meeting(a, b, la.offset() + st[0], lb.offset() + st[1], point));
+                if (st != null) {
+                    touches.add(new Meeting(a, b, la.offset() + st[0], lb.offset() + st[1], la.at(st[0]).add(lb.at(st[1])).scale(0.5)));
                 }
             }
         }
@@ -169,8 +199,8 @@ public final class BeamCrossings {
      * chunk that is not loaded (a path may be a few ticks old), and only where both owners may act.
      */
     private static boolean counts(ServerLevel level, BlockPos cell, @Nullable UUID ownerA, @Nullable UUID ownerB) {
-        return level.isLoaded(cell)
-                && !(level.getBlockState(cell).getBlock() instanceof BeamInteractor)
+        BlockState state = LoadedChunks.blockState(level, cell);
+        return state != null && !(state.getBlock() instanceof BeamInteractor)
                 && ClaimProtection.mayAffect(level, ownerA, cell)
                 && ClaimProtection.mayAffect(level, ownerB, cell);
     }
@@ -212,30 +242,41 @@ public final class BeamCrossings {
 
     /**
      * Where each beam ends (infinity = it is not cut): at its first meeting with a beam that reaches that point.
-     * Repeated until nothing changes, since a cut can free the beams it no longer reaches.
+     * Repeated until nothing changes, since a cut can free the beams it no longer reaches. Only beams that meet another
+     * one are looked at, each with its own meetings.
      */
     private static double[] resolve(int n, List<Meeting> meetings) {
         double[] cut = new double[n];
         Arrays.fill(cut, Double.POSITIVE_INFINITY);
-        for (int round = 0; round <= n; round++) {
-            boolean changed = false;
-            for (int i = 0; i < n; i++) {
-                double first = Double.POSITIVE_INFINITY;
-                for (Meeting m : meetings) {
-                    if (m.a() == i && m.atB() <= cut[m.b()]) {
-                        first = Math.min(first, m.atA());
-                    } else if (m.b() == i && m.atA() <= cut[m.a()]) {
-                        first = Math.min(first, m.atB());
-                    }
-                }
+        Map<Integer, List<Meeting>> met = new TreeMap<>();
+        for (Meeting m : meetings) {
+            met.computeIfAbsent(m.a(), beam -> new ArrayList<>()).add(m);
+            met.computeIfAbsent(m.b(), beam -> new ArrayList<>()).add(m);
+        }
+        boolean changed = true;
+        for (int round = 0; changed && round <= n; round++) {
+            changed = false;
+            for (Map.Entry<Integer, List<Meeting>> beam : met.entrySet()) {
+                int i = beam.getKey();
+                double first = firstCut(i, beam.getValue(), cut);
                 changed |= first != cut[i];
                 cut[i] = first;
             }
-            if (!changed) {
-                break;
-            }
         }
         return cut;
+    }
+
+    /** Where beam {@code i} first meets one that gets that far, all of them ending at {@code cut}. */
+    private static double firstCut(int i, List<Meeting> meetings, double[] cut) {
+        double first = Double.POSITIVE_INFINITY;
+        for (Meeting m : meetings) {
+            if (m.a() == i && m.atB() <= cut[m.b()]) {
+                first = Math.min(first, m.atA());
+            } else if (m.b() == i && m.atA() <= cut[m.a()]) {
+                first = Math.min(first, m.atB());
+            }
+        }
+        return first;
     }
 
     private static void sparks(ServerLevel level, Vec3 p, BeamEmitterBlockEntity a, BeamEmitterBlockEntity b) {
@@ -255,6 +296,7 @@ public final class BeamCrossings {
             }
             reportCrossing(level, a.owner());
             reportCrossing(level, b.owner());
+            EntangledCrystalItem.entangle(level, p);
         }
     }
 

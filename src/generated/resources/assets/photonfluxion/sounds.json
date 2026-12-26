@@ -17,6 +17,15 @@
     ],
     "subtitle": "subtitles.photonfluxion.beam.crossing_burst"
   },
+  "beam.crystals_entangled": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "block.amethyst_block.chime"
+      }
+    ],
+    "subtitle": "subtitles.photonfluxion.beam.crystals_entangled"
+  },
   "block.collision_chamber.burst": {
     "sounds": [
       "photonfluxion:block/collision_chamber/burst1",
@@ -45,6 +54,52 @@
     ],
     "subtitle": "subtitles.photonfluxion.block.collision_chamber.zap"
   },
+  "block.hard_light.step": {
+    "sounds": [
+      {
+        "name": "photonfluxion:block/hard_light/step1",
+        "volume": 0.25
+      },
+      {
+        "name": "photonfluxion:block/hard_light/step2",
+        "volume": 0.25
+      },
+      {
+        "name": "photonfluxion:block/hard_light/step3",
+        "volume": 0.25
+      },
+      {
+        "name": "photonfluxion:block/hard_light/step4",
+        "volume": 0.25
+      },
+      {
+        "name": "photonfluxion:block/hard_light/step5",
+        "volume": 0.25
+      },
+      {
+        "name": "photonfluxion:block/hard_light/step6",
+        "volume": 0.25
+      },
+      {
+        "name": "photonfluxion:block/hard_light/step7",
+        "volume": 0.25
+      },
+      {
+        "name": "photonfluxion:block/hard_light/step8",
+        "volume": 0.25
+      }
+    ],
+    "subtitle": "subtitles.photonfluxion.block.hard_light.step"
+  },
+  "block.hard_light_projector.running": {
+    "sounds": [
+      {
+        "attenuation_distance": 8,
+        "name": "photonfluxion:block/hard_light_projector/running"
+      }
+    ],
+    "subtitle": "subtitles.photonfluxion.block.hard_light_projector.running"
+  },
   "block.photon_activator.done": {
     "sounds": [
       {
@@ -68,5 +123,29 @@
       }
     ],
     "subtitle": "subtitles.photonfluxion.block.photon_condenser.running"
+  },
+  "block.photon_liquefier.running": {
+    "sounds": [
+      {
+        "attenuation_distance": 8,
+        "name": "photonfluxion:block/photon_liquefier/running"
+      }
+    ],
+    "subtitle": "subtitles.photonfluxion.block.photon_liquefier.running"
+  },
+  "block.photon_rider.arrive": {
+    "sounds": [
+      "mob/endermen/portal"
+    ],
+    "subtitle": "subtitles.photonfluxion.block.photon_rider.arrive"
+  },
+  "block.photon_rider.depart": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "block.portal.travel"
+      }
+    ],
+    "subtitle": "subtitles.photonfluxion.block.photon_rider.depart"
   }
 }

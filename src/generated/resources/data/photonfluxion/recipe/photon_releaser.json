@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "G": "#c:glass_panes",
+    "P": "#c:ingots/photonium",
+    "Q": "#c:gems/quartz",
+    "R": "#c:dusts/redstone",
+    "U": "#c:buckets/empty"
+  },
+  "pattern": [
+    " G ",
+    "QUQ",
+    "PRP"
+  ],
+  "result": {
+    "id": "photonfluxion:photon_releaser"
+  }
+}

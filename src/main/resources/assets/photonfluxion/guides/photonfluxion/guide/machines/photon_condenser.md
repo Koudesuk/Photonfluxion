@@ -22,8 +22,8 @@ The spherical condenser merges every beam that enters it from **any side except 
   sideways output port. A [Wrench](../tools/wrench.md) turns it later.
 * Output = 90% of the input; the input is capped at **50,000 Photon/t**.
 * It turns up to **±30°** in yaw and pitch around the output port. Use the step buttons in its screen (±15°,
-  ±1° and ±0.1°), or Shift-right-click it with a [Photon Detector](../tools/photon_detector.md) to turn the output
-  port along your view.
+  ±1° and ±0.1°), or let a [Photon Detector](../tools/photon_detector.md) point it: Shift-right-click the
+  Condenser, then right-click the target.
 * A beam hitting the output port is blocked.
 
 ## FE is optional

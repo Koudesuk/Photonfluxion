@@ -69,9 +69,10 @@ public final class SideConfig {
 
     /**
      * Menu buttons: 0-5 cycle the item mode of a face, 6-11 toggle FE on a face, 12 toggles auto-eject, 13 toggles
-     * auto-pull.
+     * auto-pull, 14 and 15 set the items and the FE of every face to none.
      */
-    public static final int BUTTON_ITEMS = 0, BUTTON_ENERGY = 6, BUTTON_AUTO_EJECT = 12, BUTTON_AUTO_PULL = 13;
+    public static final int BUTTON_ITEMS = 0, BUTTON_ENERGY = 6, BUTTON_AUTO_EJECT = 12, BUTTON_AUTO_PULL = 13,
+            BUTTON_CLEAR_ITEMS = 14, BUTTON_CLEAR_ENERGY = 15;
 
     private static final int BITS = 2;
 
@@ -145,6 +146,16 @@ public final class SideConfig {
         if (id == BUTTON_AUTO_PULL) {
             autoPull = !autoPull;
             return true;
+        }
+        if (id == BUTTON_CLEAR_ITEMS) {
+            boolean changed = packedItems() != 0;
+            Arrays.fill(items, ItemMode.NONE);
+            return changed;
+        }
+        if (id == BUTTON_CLEAR_ENERGY) {
+            boolean changed = energy != 0;
+            energy = 0;
+            return changed;
         }
         return false;
     }

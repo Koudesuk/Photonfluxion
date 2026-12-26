@@ -1,0 +1,30 @@
+{
+  "parent": "photonfluxion:main/under_pressure",
+  "criteria": {
+    "beam_me_up": {
+      "conditions": {
+        "distance": {
+          "min": 0
+        }
+      },
+      "trigger": "photonfluxion:photon_ride"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.photonfluxion.beam_me_up.description"
+    },
+    "icon": {
+      "id": "photonfluxion:photon_rider"
+    },
+    "title": {
+      "translate": "advancements.photonfluxion.beam_me_up.title"
+    }
+  },
+  "requirements": [
+    [
+      "beam_me_up"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

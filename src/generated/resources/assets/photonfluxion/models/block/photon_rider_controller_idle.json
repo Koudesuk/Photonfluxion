@@ -1,0 +1,6 @@
+{
+  "parent": "photonfluxion:block/photon_rider_controller",
+  "textures": {
+    "1": "photonfluxion:block/photon_rider_controller/photon_rider_controller_operation_idle"
+  }
+}

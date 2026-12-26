@@ -1,5 +1,4 @@
 {
-  "parent": "photonfluxion:main/root",
   "criteria": {
     "glow_up": {
       "conditions": {
@@ -13,6 +12,7 @@
     }
   },
   "display": {
+    "background": "photonfluxion:gui/advancements/backgrounds/photonium_block",
     "description": {
       "translate": "advancements.photonfluxion.glow_up.description"
     },

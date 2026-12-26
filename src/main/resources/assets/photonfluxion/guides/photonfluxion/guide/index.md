@@ -34,6 +34,18 @@ bulk, with pipes, and to make [Optical Glass](optical_glass.md), which beams cro
 generator, a [Photon Analyzer](machines/photon_analyzer.md) shows one Collision
 Chamber and every machine feeding it in 3D, with the numbers, and adjusts them from the same screen.
 
+## More to do with light
+
+* Store photons: a [Photon Liquefier](machines/photon_liquefier.md) turns beams into [Liquid Photon](liquid_photon.md)
+  for tanks and pipes, and a [Photon Releaser](machines/photon_releaser.md) turns it back into a beam.
+* Let a beam pass or stop it with redstone: [Optical Shutter](machines/optical_shutter.md).
+* Send a beam anywhere: [Entangled Mirror](machines/entangled_mirror.md).
+* Walk on light: [Hard Light Projector](machines/hard_light_projector.md).
+* Travel on a beam: [Photon Rider](machines/photon_rider.md), with a
+  [Photon Rider Controller](machines/photon_rider_controller.md) to choose the station.
+
+## Tools
+
 Beams are invisible. Hold a [Photon Detector](tools/photon_detector.md) to see them; it can also aim mirrors for you.
 The [Wrench](tools/wrench.md) turns machines and picks them up without breaking them.
 

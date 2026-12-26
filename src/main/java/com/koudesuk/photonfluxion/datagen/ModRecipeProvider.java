@@ -30,7 +30,7 @@ public class ModRecipeProvider extends RecipeProvider {
     /**
      * Every ingredient with a convention ({@code c:}) tag uses it, so other mods' iron, copper, gems, dusts, any
      * glass colour and other mods' Photonium all work. Ingredients without a convention tag (daylight detector,
-     * smooth stone slab, spyglass, book) stay exact items. Unlock criteria are unchanged.
+     * smooth stone slab, spyglass, compass, book) stay exact items. Unlock criteria are unchanged.
      */
     @Override
     protected void buildRecipes() {
@@ -137,6 +137,95 @@ public class ModRecipeProvider extends RecipeProvider {
                 .define('D', ModItems.PHOTON_DETECTOR.get())
                 .define('C', Items.COMPARATOR)
                 .unlockedBy(getHasName(ModItems.PHOTON_DETECTOR.get()), has(ModItems.PHOTON_DETECTOR.get()))
+                .save(output);
+
+        // a Condenser to take in beams, a glass tank with a bucket on top, a Redstone Block for all the FE it needs
+        shaped(RecipeCategory.REDSTONE, ModItems.PHOTON_LIQUEFIER.get())
+                .pattern("PUP")
+                .pattern("GCG")
+                .pattern("PRP")
+                .define('P', ModTags.PHOTONIUM_INGOTS)
+                .define('U', Tags.Items.BUCKETS_EMPTY)
+                .define('G', Tags.Items.GLASS_BLOCKS)
+                .define('C', ModItems.PHOTON_CONDENSER.get())
+                .define('R', Tags.Items.STORAGE_BLOCKS_REDSTONE)
+                .unlockedBy(getHasName(ModItems.PHOTON_CONDENSER.get()), has(ModItems.PHOTON_CONDENSER.get()))
+                .save(output);
+
+        // built like the Collector, whose beam it sends, but fed from a bucket
+        shaped(RecipeCategory.REDSTONE, ModItems.PHOTON_RELEASER.get())
+                .pattern(" G ")
+                .pattern("QUQ")
+                .pattern("PRP")
+                .define('P', ModTags.PHOTONIUM_INGOTS)
+                .define('G', Tags.Items.GLASS_PANES)
+                .define('Q', Tags.Items.GEMS_QUARTZ)
+                .define('U', Tags.Items.BUCKETS_EMPTY)
+                .define('R', Tags.Items.DUSTS_REDSTONE)
+                .unlockedBy(getHasName(ModItems.PHOTON_LIQUEFIER.get()), has(ModItems.PHOTON_LIQUEFIER.get()))
+                .save(output);
+
+        // an iron iris; Optical Glass because it takes nothing from the beam
+        shaped(RecipeCategory.REDSTONE, ModItems.OPTICAL_SHUTTER.get())
+                .pattern(" I ")
+                .pattern("IOI")
+                .pattern(" R ")
+                .define('I', Tags.Items.INGOTS_IRON)
+                .define('O', ModItems.OPTICAL_GLASS.get())
+                .define('R', Tags.Items.DUSTS_REDSTONE)
+                .unlockedBy(getHasName(ModItems.OPTICAL_GLASS.get()), has(ModItems.OPTICAL_GLASS.get()))
+                .save(output);
+
+        shaped(RecipeCategory.REDSTONE, ModItems.HARD_LIGHT_PROJECTOR.get())
+                .pattern(" O ")
+                .pattern("GDG")
+                .pattern("BRB")
+                .define('B', ModTags.PHOTONIUM_STORAGE_BLOCK_ITEMS)
+                .define('O', ModItems.OPTICAL_GLASS.get())
+                .define('G', Tags.Items.GLASS_BLOCKS)
+                .define('D', Tags.Items.GEMS_DIAMOND)
+                .define('R', Tags.Items.STORAGE_BLOCKS_REDSTONE)
+                .unlockedBy(getHasName(ModItems.PHOTON_LIQUEFIER.get()), has(ModItems.PHOTON_LIQUEFIER.get()))
+                .save(output);
+
+        // it takes two of them to go anywhere, so each costs less than a Collision Chamber
+        shaped(RecipeCategory.TRANSPORTATION, ModItems.PHOTON_RIDER.get())
+                .pattern("OEO")
+                .pattern("EDE")
+                .pattern("BRB")
+                .define('O', ModItems.OPTICAL_GLASS.get())
+                .define('E', Tags.Items.ENDER_PEARLS)
+                .define('D', Tags.Items.GEMS_DIAMOND)
+                .define('B', ModTags.PHOTONIUM_STORAGE_BLOCK_ITEMS)
+                .define('R', Tags.Items.STORAGE_BLOCKS_REDSTONE)
+                .unlockedBy(getHasName(ModItems.PHOTON_CONDENSER.get()), has(ModItems.PHOTON_CONDENSER.get()))
+                .save(output);
+
+        // a screen, a compass to say where to, an Ender Pearl like the platform's
+        shaped(RecipeCategory.TRANSPORTATION, ModItems.RIDER_CONTROLLER.get())
+                .pattern("PGP")
+                .pattern("RNR")
+                .pattern("PEP")
+                .define('P', ModTags.PHOTONIUM_INGOTS)
+                .define('G', Tags.Items.GLASS_PANES)
+                .define('R', Tags.Items.DUSTS_REDSTONE)
+                .define('N', Items.COMPASS)
+                .define('E', Tags.Items.ENDER_PEARLS)
+                .unlockedBy(getHasName(ModItems.PHOTON_RIDER.get()), has(ModItems.PHOTON_RIDER.get()))
+                .save(output);
+
+        // a Mirror with a holder for the crystal; the crystals themselves only form where two beams annihilate
+        shaped(RecipeCategory.REDSTONE, ModItems.ENTANGLED_MIRROR.get())
+                .pattern("AEA")
+                .pattern("OMO")
+                .pattern("PDP")
+                .define('A', Tags.Items.GEMS_AMETHYST)
+                .define('E', Tags.Items.ENDER_PEARLS)
+                .define('O', ModItems.OPTICAL_GLASS.get())
+                .define('M', ModItems.MIRROR.get())
+                .define('P', ModTags.PHOTONIUM_INGOTS)
+                .define('D', Tags.Items.GEMS_DIAMOND)
+                .unlockedBy(getHasName(ModItems.MIRROR.get()), has(ModItems.MIRROR.get()))
                 .save(output);
 
         // tools: the cheaper Inactive Photonium Ingot (X)

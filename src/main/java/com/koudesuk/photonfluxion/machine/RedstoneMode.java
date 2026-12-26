@@ -4,7 +4,7 @@ import java.util.Locale;
 
 import net.minecraft.network.chat.Component;
 
-/** Redstone control of the condenser; doubles as the emergency stop for a beam line. */
+/** How a machine reacts to redstone: whether it runs with a signal, without one, or either way. */
 public enum RedstoneMode {
     IGNORED,
     ACTIVE_HIGH,

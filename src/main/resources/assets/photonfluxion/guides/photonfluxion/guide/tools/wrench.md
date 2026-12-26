@@ -12,12 +12,12 @@ item_ids:
 
 <ItemImage id="photonfluxion:wrench" scale="3" />
 
-* **Right-click any machine**: turns it. Collectors turn 90° clockwise; a Condenser's output port turns 90° clockwise
-  through
-  the four sides, then points up, then down; a Mirror moves its base to the next face. The Collision Chamber cannot
-  turn, so its screen opens instead.
-* **Shift-right-click any machine**: picks it up into your inventory. Angles, settings, buffered photons and stored energy
-  are kept and restored when you place it again.
+* **Right-click any machine**: turns it. Most machines turn 90° clockwise; a Condenser's output port and the lens of a
+  Photon Releaser turn 90° clockwise through the four sides, then point up, then down; a Mirror or Entangled Mirror moves
+  its base to the next face. The Collision Chamber, the Photon Rider and the Optical Shutter cannot turn this way:
+  their screens open instead, to change them there.
+* **Shift-right-click any machine**: picks it up into your inventory. Angles, settings, buffered photons, stored energy,
+  Liquid Photon and an Entangled Photon Crystal are kept and restored when you place it again.
 * **Hold it** (either hand): every light source a [Photon Collector](../machines/photon_collector.md) uses is
   outlined and linked to its collectors with a line, even through walls. **Yellow** means only one collector uses it.
   **Blue** means several collectors share its budget, so each gets less. A light without an outline reaches no

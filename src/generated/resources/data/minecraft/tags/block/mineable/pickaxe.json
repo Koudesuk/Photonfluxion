@@ -3,10 +3,18 @@
     "photonfluxion:photon_collector",
     "photonfluxion:photon_condenser",
     "photonfluxion:mirror",
+    "photonfluxion:entangled_mirror",
     "photonfluxion:collision_chamber",
     "photonfluxion:collision_chamber_part",
     "photonfluxion:photon_activator",
     "photonfluxion:photon_analyzer",
+    "photonfluxion:photon_liquefier",
+    "photonfluxion:photon_releaser",
+    "photonfluxion:optical_shutter",
+    "photonfluxion:hard_light_projector",
+    "photonfluxion:photon_rider",
+    "photonfluxion:photon_rider_part",
+    "photonfluxion:photon_rider_controller",
     "photonfluxion:photonium_block"
   ]
 }

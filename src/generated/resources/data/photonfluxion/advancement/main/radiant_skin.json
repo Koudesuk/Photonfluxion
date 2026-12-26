@@ -1,0 +1,29 @@
+{
+  "parent": "photonfluxion:main/light_refreshment",
+  "criteria": {
+    "radiant_skin": {
+      "conditions": {
+        "block": "photonfluxion:liquid_photon"
+      },
+      "trigger": "minecraft:enter_block"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.photonfluxion.radiant_skin.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "minecraft:glowstone"
+    },
+    "title": {
+      "translate": "advancements.photonfluxion.radiant_skin.title"
+    }
+  },
+  "requirements": [
+    [
+      "radiant_skin"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
